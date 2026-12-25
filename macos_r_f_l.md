@@ -365,3 +365,64 @@ classDiagram
 ### 5.3 実機UI・負荷確認
 * **ノッチ表示（`F-3.1` / `F-3.5`）**：ノッチ本体や他メニューバーアイコンと重ならないこと。クリックによるピン留め開閉がスムーズに動作すること。
 * **自アプリ負荷（`F-7.5`）**：1.0秒ポーリングで一定時間稼働させた際のCPU使用率・メモリ消費量が許容範囲に収まっていること（重ければ保留中の `F-7.1`〜`F-7.3` の導入を検討する）。
+
+---
+
+## 6. 起動・配布・運用方針（追記）
+
+### 6.1 起動スタイル（開発〜日常利用）
+* **`.app` バンドルとしてのダブルクリック起動**：Windows における「デスクトップ配置／タスクバー登録からの起動」に相当する体験として、`/Applications/NotchMonitor.app` へ配置し、**Dock 登録・Finder ダブルクリック・Spotlight** から起動できるようにする。
+* **今後の起動体験仕上げ項目（未実装）**：
+  * カスタムアプリアイコン（`AppIcon.icns`）の作成と `.app` への埋め込み
+  * 起動中に再度アイコンをクリック／ダブルクリックした際、二重起動せずピン留め詳細パネルを開く挙動（`applicationShouldHandleReopen`）
+  * `scripts/build-app.sh` への `/Applications` インストールオプション追加
+
+### 6.2 ログイン時自動起動の方針
+* **自動起動はアプリ完成後に導入する**（開発中は手動起動のままにする）。
+* 完成後は macOS 標準の `SMAppService.mainApp` 等を用いて、ユーザーが任意に ON/OFF できる構成とする。
+
+---
+
+## 7. 現在の実装状況（2026-12-26 時点）
+
+### 7.1 MVP 機能の実装ステータス
+
+| 機能ID | 機能名 | 状態 | 実装箇所・備考 |
+| :--- | :--- | :---: | :--- |
+| **F-1.1** | 統合スナップショット収集 | 完了 | `Sources/Collectors/SystemSnapshotCollector.swift`（1.0秒周期でバックグラウンド直列キュー収集） |
+| **F-1.2** | 内訳・コア別詳細取得 | 完了 | `CPUMetricsCollector`（P4+E4コア・User/Sys）、`MemoryMetricsCollector`（使用率・圧迫度・Swap）、`GPUMetricsCollector`、`DiskMetricsCollector`（I/O＋容量）、`NetworkMetricsCollector`（速度＋IF名）、`BatteryMetricsCollector`、`TemperatureMetricsCollector`、稼働時間（Uptime） |
+| **F-1.3** | プロセス上位ランキング | 完了 | `ProcessMetricsCollector.swift`（`libproc` により CPU 上位5件・メモリ上位5件。※`sudo` なし制約により一部 root プロセスは対象外） |
+| **F-1.5** | しきい値アラート通知 | 完了 | `AlertEvaluator.swift`（CPU 90%/温度 95°C の10秒連続、メモリ 90% or Critical、バッテリー 20%以下放電時、300秒クールダウン）＋ `LocalAlertNotifier.swift`（`.app` バンドル起動時に `UserNotifications` 配信＋パネル内バナー表示＋右クリックからテスト通知可） |
+| **F-2.1** | 加速度・ジャイロ取得 | 制約あり | HID サービス（`0xFF00/0x0003`, `0x0009`）存在を確認済み。完全 Read-Only（F-6.1）を守るため有効化書き込みを行わず受動読み取りのみ実装（未配信時は `N/A` 表示） |
+| **F-2.2** | 環境光（照度）取得 | 完了 | `SensorMetricsCollector.swift`（ALS `0xFF00/0x0004` の lux ＋ `DisplayServicesGetBrightness` 画面輝度を並記） |
+| **F-2.3** | ヒンジ角度取得 | 完了 | `SensorMetricsCollector.swift`（Lid Angle Sensor `0x0020/0x008A` の Feature Report 読み取り）＋ `PinnedPanelView.swift` に角度連動グラフィック表示 |
+| **F-3.1** | ノッチ統合コンパクト表示 | 完了 | `NotchCompactView.swift`（左: CPU%/温度、右: MEM%/バッテリー%、`monospacedDigit()`、非アクティブ型 `NSPanel`） |
+| **F-3.5** | ピン留め・固定表示 | 完了 | `PinnedPanelView.swift`（幅 `368pt`、`固定解除` ボタン・終了ボタン付き）＋ `AppDelegate.swift` |
+| **F-4.1** | 短期リングバッファ保持 | 完了 | `SnapshotBuffer.swift`（直近60件 O(1) リングバッファ）＋ `PinnedPanelView` の60秒スパークライン |
+| **F-5.1** | 表示レンダラー分離構造 | 完了 | `MonitorRenderer` プロトコル＋ SwiftPM ターゲット分離（`NotchMonitorUI` は `NotchMonitorCore` のみに依存し OS API 非参照をコンパイル時強制） |
+| **F-6.1** | Read-Only API 設計徹底 | 完了 | OS・ハードウェア書き込み／制御 API ゼロ、`sudo` 不要 |
+| **F-7.5** | 自身の負荷可視化 | 完了 | `SelfMetricsCollector.swift`（`task_info` で自アプリの CPU%・物理メモリ消費量をヘッダーに表示） |
+| **F-8.1** | 外部通信ゼロ設計 | 完了 | 外部依存パッケージゼロ（`dependencies: []`）、ネットワーク送信処理ゼロ |
+
+### 7.2 実装済みモジュール構成
+* **`NotchMonitorCore`** (`Sources/Core/`): データモデル5種、`SnapshotBuffer`、`AlertEvaluator`、`MonitorRenderer`、`DummySnapshotGenerator`（`Foundation` のみ依存）
+* **`NotchMonitorCollectors`** (`Sources/Collectors/`): 全10種の Read-Only 収集モジュールと `SystemSnapshotCollector`
+* **`NotchMonitorUI`** (`Sources/UI/`): `NotchCompactRenderer` / `PinnedPanelRenderer`、`NotchCompactView`、`PinnedPanelView`（`SwiftUI` + `NotchMonitorCore` のみ依存）
+* **`NotchMonitor`** (`Sources/App/`): `AppDelegate`、`NotchLayout`、`LocalAlertNotifier`、`main.swift`（`--dummy` 引数でダミーモード切替可）
+* **`CoreTests`** (`Tests/CoreTests/`): `SnapshotBufferTests`、`AlertEvaluatorTests`、`CollectorParsingTests`
+* **パッケージング** (`scripts/build-app.sh`): Release ビルド、`Info.plist`（`LSUIElement = true`）、アドホック署名付きで `dist/NotchMonitor.app` を生成
+
+### 7.3 実機検証・テスト結果
+* **検証環境**：`Mac14,2`（M2 MacBook Air 13.6" / macOS 27.3 / Apple Swift 6.4.4）
+* **自動テスト**：`swift test` にて **3スイート / 23テスト全通過**（リングバッファ61件目破棄、9秒不発/10秒発火、300秒クールダウン、GPU 欠損・実測0・異常値、ヒンジ角度、温度フィルタ、Apple Silicon P/E コア計算、フォーマッタ等）
+* **実機取得スパイク**：GPU・温度（35センサー）・環境光・画面輝度・ヒンジ角度・バッテリー・ディスク・ネットワーク・プロセス一覧・自アプリ負荷の実測取得を確認済み
+* **Git / リモート**：`main` ブランチを初期化・コミット済み（https://github.com/goumei6666666/mac-resource-monitor2）
+
+### 7.4 次の実装候補（未実装）
+* **起動体験の仕上げ（§6.1）**：アプリアイコン作成、再クリック時のパネル表示、`/Applications` インストール対応
+* **拡張機能（§3.2 より優先候補）**：
+  * `F-3.2` ノッチ展開・収納アニメーション
+  * `F-5.2〜5.4` RunCat 風アニメーション枠
+  * `F-7.1 / 7.3 / 7.4` 省電力モード連動・非表示時の収集休止
+  * `F-3.3` タブ切り替えダッシュボード / `F-3.4 / F-8.2` ローカル設定管理
+* **完成後対応（§6.2）**：ログイン時自動起動（`SMAppService.mainApp`）
