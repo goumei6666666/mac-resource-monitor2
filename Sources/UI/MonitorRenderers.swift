@@ -1,11 +1,20 @@
 import Foundation
 import NotchMonitorCore
 
-/// Presentation store conforming to `MonitorRenderer` for the notch-side compact view (F-3.1, F-5.1).
+/// Presentation store conforming to `MonitorRenderer` for the notch-side compact view (F-3.1, F-3.2, F-3.4, F-5.1).
 @MainActor
 public final class NotchCompactRenderer: ObservableObject, MonitorRenderer {
     @Published public private(set) var latestSnapshot: SystemSnapshot?
-    @Published public var isPinned: Bool = false
+    @Published public var displayPhase: NotchDisplayPhase = .idle
+    @Published public var settings: MonitorSettings = .default
+
+    public var isPinned: Bool {
+        displayPhase == .pinnedOpen
+    }
+
+    public var areWingsVisible: Bool {
+        displayPhase != .idle
+    }
 
     public init() {}
 
@@ -14,12 +23,16 @@ public final class NotchCompactRenderer: ObservableObject, MonitorRenderer {
     }
 }
 
-/// Presentation store conforming to `MonitorRenderer` for the pinned detail panel (F-3.5, F-5.1).
+/// Presentation store conforming to `MonitorRenderer` for the 3-tab pinned detail panel (F-3.3, F-3.4, F-3.5, F-5.1).
 @MainActor
 public final class PinnedPanelRenderer: ObservableObject, MonitorRenderer {
     @Published public private(set) var latestSnapshot: SystemSnapshot?
     @Published public private(set) var history: [SystemSnapshot] = []
     @Published public private(set) var latestAlert: AlertEvent?
+    @Published public var activeTab: DetailPanelTab = .overview
+    @Published public var settings: MonitorSettings = .default
+    @Published public var effectivePollingInterval: PollingInterval = .standard
+    @Published public var isLowPowerModeActive: Bool = false
 
     public init() {}
 
@@ -85,6 +98,22 @@ public enum MetricFormatters {
             return String(format: "%.0f KB/s", bytesPerSecond / kilobyte)
         }
         return String(format: "%.0f B/s", bytesPerSecond)
+    }
+
+    /// Ultra-compact throughput text for notch-side wing slots (e.g. `1.2M`, `340K`).
+    public static func compactThroughput(_ bytesPerSecond: Double?) -> String {
+        guard let bytesPerSecond, bytesPerSecond.isFinite, bytesPerSecond >= 0 else {
+            return "--"
+        }
+        let megabyte = 1_048_576.0
+        let kilobyte = 1_024.0
+        if bytesPerSecond >= megabyte {
+            return String(format: "%.1fM", bytesPerSecond / megabyte)
+        }
+        if bytesPerSecond >= kilobyte {
+            return String(format: "%.0fK", bytesPerSecond / kilobyte)
+        }
+        return String(format: "%.0fB", bytesPerSecond)
     }
 
     public static func vector3(_ value: Vector3?) -> String {

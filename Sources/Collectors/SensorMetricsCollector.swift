@@ -86,12 +86,36 @@ public final class SensorMetricsCollector {
     }
 
     public func collect() -> SensorMetrics {
-        SensorMetrics(
-            accelerometer: readAccelerometer(),
-            gyroscope: readGyroscope(),
-            ambientLightLux: readAmbientLightLux(),
-            screenBrightness: readScreenBrightness(),
-            hingeAngleDeg: readLidAngleDegrees()
+        collect(availability: nil)
+    }
+
+    /// Collects only sensors marked available in `availability` (or all sensors when `nil`),
+    /// skipping unsupported sensors to avoid redundant Read-Only HID queries (F-2.5, F-6.1).
+    public func collect(availability: SensorAvailability?) -> SensorMetrics {
+        let shouldReadAccel = availability?.accelerometer ?? true
+        let shouldReadGyro = availability?.gyroscope ?? true
+        let shouldReadALS = availability?.ambientLight ?? true
+        let shouldReadBrightness = availability?.screenBrightness ?? true
+        let shouldReadHinge = availability?.hingeAngle ?? true
+
+        return SensorMetrics(
+            accelerometer: shouldReadAccel ? readAccelerometer() : nil,
+            gyroscope: shouldReadGyro ? readGyroscope() : nil,
+            ambientLightLux: shouldReadALS ? readAmbientLightLux() : nil,
+            screenBrightness: shouldReadBrightness ? readScreenBrightness() : nil,
+            hingeAngleDeg: shouldReadHinge ? readLidAngleDegrees() : nil
+        )
+    }
+
+    /// Performs a single Read-Only passive probe of every sensor to determine hardware availability (F-2.5, F-6.1).
+    public func probeAvailability() -> SensorAvailability {
+        let sample = collect(availability: nil)
+        return SensorAvailability(
+            ambientLight: sample.ambientLightLux != nil,
+            screenBrightness: sample.screenBrightness != nil,
+            hingeAngle: sample.hingeAngleDeg != nil,
+            accelerometer: sample.accelerometer != nil,
+            gyroscope: sample.gyroscope != nil
         )
     }
 

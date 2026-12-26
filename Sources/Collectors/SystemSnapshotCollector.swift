@@ -33,16 +33,41 @@ public final class SystemSnapshotCollector: SnapshotProviding {
         self.sensorCollector = SensorMetricsCollector(bridge: bridge)
     }
 
+    /// Performs a single Read-Only passive sensor availability probe (F-2.5, F-6.1).
+    public func probeSensorAvailability() -> SensorAvailability {
+        sensorCollector.probeAvailability()
+    }
+
     public func nextSnapshot(at timestamp: Date = Date()) -> SystemSnapshot {
+        nextSnapshot(at: timestamp, profile: .full)
+    }
+
+    /// Collects a snapshot according to the active `CollectionProfile`, skipping disabled
+    /// or paused heavy modules while keeping alert-critical metrics active (F-7.1〜F-7.4, F-2.5).
+    public func nextSnapshot(at timestamp: Date, profile: CollectionProfile) -> SystemSnapshot {
         let cpu = cpuCollector.collect()
         let memory = memoryCollector.collect()
-        let gpu = gpuCollector.collect()
-        let disk = diskCollector.collect(at: timestamp)
-        let net = networkCollector.collect(at: timestamp)
+        let gpu = profile.collectGPU ? gpuCollector.collect() : nil
+        let disk = profile.collectDisk
+            ? diskCollector.collect(at: timestamp)
+            : DiskMetricsCollector.Sample(readBps: 0.0, writeBps: 0.0, usedBytes: nil, totalBytes: nil)
+        let net = profile.collectNetwork
+            ? networkCollector.collect(at: timestamp)
+            : NetworkMetricsCollector.Sample(inBps: 0.0, outBps: 0.0, primaryInterface: nil)
         let battery = batteryCollector.collect()
         let tempMax = temperatureCollector.collectMaxCelsius()
-        let processes = processCollector.collect(at: timestamp)
-        let sensors = sensorCollector.collect()
+        let processes = profile.collectProcesses
+            ? processCollector.collect(at: timestamp)
+            : ProcessMetricsCollector.Sample(topCpu: [], topMemory: [])
+        let sensors = profile.collectSensors
+            ? sensorCollector.collect(availability: profile.sensorAvailability)
+            : SensorMetrics(
+                accelerometer: nil,
+                gyroscope: nil,
+                ambientLightLux: nil,
+                screenBrightness: nil,
+                hingeAngleDeg: nil
+            )
         let selfLoad = selfCollector.collect(at: timestamp)
 
         let resources = ResourceMetrics(

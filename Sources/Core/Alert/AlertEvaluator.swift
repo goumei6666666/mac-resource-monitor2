@@ -28,12 +28,15 @@ public struct AlertEvent: Sendable, Equatable {
     }
 }
 
-/// Configurable thresholds, sustained durations, and cooldown interval for `AlertEvaluator`.
+/// Configurable thresholds, sustained durations, minimum consecutive samples, and cooldown interval for `AlertEvaluator`.
+/// Uses elapsed time + minimum sample count so 3s / 5s / 10s polling intervals behave consistently (F-1.5, F-7.1).
 public struct AlertConfiguration: Sendable, Equatable {
     public let cpuThresholdPercent: Double
-    public let cpuSustainedSamples: Int
+    public let cpuSustainedDuration: TimeInterval
+    public let cpuMinimumSamples: Int
     public let temperatureThresholdCelsius: Double
-    public let temperatureSustainedSamples: Int
+    public let temperatureSustainedDuration: TimeInterval
+    public let temperatureMinimumSamples: Int
     public let memoryThresholdRatio: Double
     public let batteryThresholdPercent: Double
     public let cooldownInterval: TimeInterval
@@ -42,17 +45,21 @@ public struct AlertConfiguration: Sendable, Equatable {
 
     public init(
         cpuThresholdPercent: Double = 90.0,
-        cpuSustainedSamples: Int = 10,
+        cpuSustainedDuration: TimeInterval = 10.0,
+        cpuMinimumSamples: Int = 2,
         temperatureThresholdCelsius: Double = 95.0,
-        temperatureSustainedSamples: Int = 10,
+        temperatureSustainedDuration: TimeInterval = 10.0,
+        temperatureMinimumSamples: Int = 2,
         memoryThresholdRatio: Double = 0.90,
         batteryThresholdPercent: Double = 20.0,
         cooldownInterval: TimeInterval = 300.0
     ) {
         self.cpuThresholdPercent = cpuThresholdPercent
-        self.cpuSustainedSamples = max(1, cpuSustainedSamples)
+        self.cpuSustainedDuration = max(0.0, cpuSustainedDuration)
+        self.cpuMinimumSamples = max(1, cpuMinimumSamples)
         self.temperatureThresholdCelsius = temperatureThresholdCelsius
-        self.temperatureSustainedSamples = max(1, temperatureSustainedSamples)
+        self.temperatureSustainedDuration = max(0.0, temperatureSustainedDuration)
+        self.temperatureMinimumSamples = max(1, temperatureMinimumSamples)
         self.memoryThresholdRatio = memoryThresholdRatio
         self.batteryThresholdPercent = batteryThresholdPercent
         self.cooldownInterval = max(0.0, cooldownInterval)
@@ -60,10 +67,11 @@ public struct AlertConfiguration: Sendable, Equatable {
 }
 
 /// Evaluates incoming `SystemSnapshot` values against threshold, sustained-duration,
-/// and per-kind cooldown rules (F-1.5). Pure logic with zero OS notification side effects.
+/// and per-kind cooldown rules (F-1.5, F-7.1). Pure logic with zero OS notification side effects.
 public struct AlertEvaluator: Sendable {
     public let configuration: AlertConfiguration
 
+    private var breachStartedAt: [AlertKind: Date] = [:]
     private var consecutiveBreaches: [AlertKind: Int] = [:]
     private var lastFiredAt: [AlertKind: Date] = [:]
 
@@ -71,7 +79,8 @@ public struct AlertEvaluator: Sendable {
         self.configuration = configuration
     }
 
-    /// Evaluates one 1-second snapshot and returns any alert events that should fire.
+    /// Evaluates one snapshot at arbitrary polling cadence (3s / 5s / 10s / etc.)
+    /// and returns any alert events that should fire.
     public mutating func evaluate(_ snapshot: SystemSnapshot) -> [AlertEvent] {
         var events: [AlertEvent] = []
         let resources = snapshot.resources
@@ -81,13 +90,14 @@ public struct AlertEvaluator: Sendable {
         if let event = evaluateRule(
             kind: .highCPU,
             isBreaching: cpuBreached,
-            requiredStreak: configuration.cpuSustainedSamples,
+            requiredDuration: configuration.cpuSustainedDuration,
+            minimumSamples: configuration.cpuMinimumSamples,
             timestamp: snapshot.timestamp,
             title: "High CPU Usage",
             message: String(
-                format: "CPU usage stayed at or above %.0f%% for %d seconds (now %.0f%%).",
+                format: "CPU usage stayed at or above %.0f%% for %.0f seconds (now %.0f%%).",
                 configuration.cpuThresholdPercent,
-                configuration.cpuSustainedSamples,
+                configuration.cpuSustainedDuration,
                 resources.cpuTotal
             )
         ) {
@@ -101,13 +111,14 @@ public struct AlertEvaluator: Sendable {
         if let event = evaluateRule(
             kind: .highTemperature,
             isBreaching: tempBreached,
-            requiredStreak: configuration.temperatureSustainedSamples,
+            requiredDuration: configuration.temperatureSustainedDuration,
+            minimumSamples: configuration.temperatureMinimumSamples,
             timestamp: snapshot.timestamp,
             title: "High Temperature",
             message: String(
-                format: "Max temperature stayed at or above %.0f°C for %d seconds (now %.0f°C).",
+                format: "Max temperature stayed at or above %.0f°C for %.0f seconds (now %.0f°C).",
                 configuration.temperatureThresholdCelsius,
-                configuration.temperatureSustainedSamples,
+                configuration.temperatureSustainedDuration,
                 tempValue ?? 0.0
             )
         ) {
@@ -121,7 +132,8 @@ public struct AlertEvaluator: Sendable {
         if let event = evaluateRule(
             kind: .highMemory,
             isBreaching: memoryBreached,
-            requiredStreak: 1,
+            requiredDuration: 0.0,
+            minimumSamples: 1,
             timestamp: snapshot.timestamp,
             title: "High Memory Usage",
             message: memoryPressureCritical
@@ -146,7 +158,8 @@ public struct AlertEvaluator: Sendable {
         if let event = evaluateRule(
             kind: .lowBattery,
             isBreaching: batteryBreached,
-            requiredStreak: 1,
+            requiredDuration: 0.0,
+            minimumSamples: 1,
             timestamp: snapshot.timestamp,
             title: "Low Battery",
             message: String(
@@ -162,6 +175,7 @@ public struct AlertEvaluator: Sendable {
 
     /// Resets all sustained-breach streaks and cooldown timestamps.
     public mutating func reset() {
+        breachStartedAt.removeAll()
         consecutiveBreaches.removeAll()
         lastFiredAt.removeAll()
     }
@@ -169,20 +183,33 @@ public struct AlertEvaluator: Sendable {
     private mutating func evaluateRule(
         kind: AlertKind,
         isBreaching: Bool,
-        requiredStreak: Int,
+        requiredDuration: TimeInterval,
+        minimumSamples: Int,
         timestamp: Date,
         title: String,
         message: String
     ) -> AlertEvent? {
         guard isBreaching else {
+            breachStartedAt[kind] = nil
             consecutiveBreaches[kind] = 0
             return nil
+        }
+
+        let startedAt: Date
+        if let existing = breachStartedAt[kind], timestamp >= existing {
+            startedAt = existing
+        } else {
+            startedAt = timestamp
+            breachStartedAt[kind] = timestamp
         }
 
         let streak = (consecutiveBreaches[kind] ?? 0) + 1
         consecutiveBreaches[kind] = streak
 
-        guard streak >= requiredStreak, canFire(kind, at: timestamp) else {
+        let elapsed = timestamp.timeIntervalSince(startedAt)
+        guard streak >= minimumSamples,
+              elapsed >= requiredDuration,
+              canFire(kind, at: timestamp) else {
             return nil
         }
 

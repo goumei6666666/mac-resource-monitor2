@@ -1,17 +1,34 @@
 import AppKit
 
-/// Computes notch-aligned panel geometry for a single M2 MacBook Air display (no multi-display R-9 scope).
+/// Computes notch-aligned panel geometry and hover hit-test regions for a single M2 MacBook Air display
+/// (no multi-display R-9 scope; updates on screen parameter changes per F-3.6).
 struct NotchLayout {
     static let defaultNotchWidth: CGFloat = 188
     static let defaultBarHeight: CGFloat = 32
-    static let wingWidth: CGFloat = 152
-    static let pinnedTopGap: CGFloat = 6
+    static let wingWidth: CGFloat = 158
+    static let pinnedTopGap: CGFloat = 8
 
     let notchWidth: CGFloat
     let barHeight: CGFloat
     let compactPanelFrame: NSRect
     let notchMidX: CGFloat
     let notchMinY: CGFloat
+
+    /// Region around the physical notch that triggers hover expansion from the idle state (F-3.2).
+    var notchHoverTriggerRect: NSRect {
+        let triggerWidth = notchWidth + 64
+        return NSRect(
+            x: round(notchMidX - triggerWidth / 2.0),
+            y: round(notchMinY - 4),
+            width: round(triggerWidth),
+            height: round(barHeight + 8)
+        )
+    }
+
+    /// Region covering the notch and both expanded wings that keeps the hover state active (F-3.2).
+    var expandedHoverRect: NSRect {
+        compactPanelFrame.insetBy(dx: -8, dy: -6)
+    }
 
     @MainActor
     static func current() -> NotchLayout {

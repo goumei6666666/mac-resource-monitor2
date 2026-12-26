@@ -63,23 +63,23 @@
 | R-7 | **F-7.5** | 自身の負荷可視化機能 | 初期デバッグ・確認用に、この監視アプリ自身のCPU使用率・メモリ消費量を小さく確認できる。 |
 | R-8 | **F-8.1** | 外部通信ゼロ設計 | アナリティクス・クラッシュレポート・外部APIへの送信を一切行わない。 |
 
-### 3.1.5 次期実装機能（R・F・L 確定済み・実装待ち）
+### 3.1.5 拡張・配布・常駐機能（R・F・L 確定済み）
 
 | 対応R | 機能ID | 機能名 | 概要 | ステータス |
 | :--- | :--- | :--- | :--- | :--- |
-| R-2 | **F-2.5** | 初回センサー自動検出・未対応非表示機能 | 初回起動時に全センサーを受動テストし、測定可否を `settings.json` へ保存。未対応センサーは収集スキップ＆画面非表示（手動再検出可）。 | L確定済み（実装待ち） |
-| R-3 | **F-3.2** | ノッチ展開・収納アニメーション機能（3段階遷移） | 待機時（完全非表示［既定］／極細横バー／脈動ミニアイコン／アイコン＋横バーを選択可）→ ノッチホバーで左右展開（スライド＋フェード／フェードのみを選択可、離脱後0.4秒で収納）→ クリックで詳細パネル固定。 | L確定済み（実装待ち） |
-| R-3 | **F-3.3** | 3タブ構成詳細パネル機能 | **Apple Native Glass** 調のすりガラスデザイン＋セグメント型 3 タブ（`概要` / `詳細・センサー` / `設定`）。タブ選択と `F-7.3` の重い収集休止を連動。 | L確定済み（実装待ち） |
-| R-3 | **F-3.4** | 表示項目カスタマイズ機能 | ノッチ左右 4 枠の表示指標入替、および詳細パネル各ブロックの ON/OFF 切替（OFF 時は `F-7.2` 連動で収集も休止）を `settings.json` へ保存。 | L確定済み（実装待ち） |
-| R-3 | **F-3.6** | 画面設定変更時のノッチ再配置機能 | `didChangeScreenParametersNotification` 受信時のみ `NotchLayout` を再計算し、ノッチ左右・詳細パネルの位置ズレを自動補正。 | L確定済み（実装待ち） |
-| R-7 | **F-7.1** | 3段階ポーリング間隔設定機能 | 更新間隔を `3秒（高速）` / `5秒（標準・既定）` / `10秒（省電力）` の 3 段階で切替。アラートは経過時間ベース（最低2回連続かつ10秒以上）へ統一。 | L確定済み（実装待ち） |
-| R-7 | **F-7.2** | モジュール単位 ON/OFF 機能 | `MonitorSettings` 経由で任意モジュールの収集 ON/OFF を制御する。 | L確定済み（実装待ち） |
-| R-7 | **F-7.3** | 詳細パネル閉時の重い収集休止機能 | パネル閉時はコンパクト表示＋アラート用の軽量項目のみ収集し、プロセス上位・物理センサー等の重い収集を休止する。 | L確定済み（実装待ち） |
-| R-7 | **F-7.4** | macOS 低電力モード連動機能 | `NSProcessInfoPowerStateDidChange` を検知し、低電力モード ON 時は自動で `10秒` 間隔へフォールバックする。 | L確定済み（実装待ち） |
-| R-8 | **F-8.2** | ローカル設定管理機能 | `schemaVersion` 付き `MonitorSettings`（`Codable`）を `~/Library/Application Support/NotchMonitor/settings.json` へ原子保存する。 | L確定済み（実装待ち） |
-| R-10 | **F-10.1** | カスタムアプリアイコン生成・埋め込み機能 | 案A（ノッチ＋左右ピル＋スパークライン）の `AppIcon.icns` をローカルスクリプトで生成し `.app` へ埋め込む。 | L確定済み（実装待ち） |
-| R-10 | **F-10.2** | 再オープン時トグル表示機能 | 起動中に Dock / Finder / Spotlight から再度開いた際、二重起動せず詳細パネルを開閉トグルする。 | L確定済み（実装待ち） |
-| R-10 | **F-10.3** | `/Applications` インストール機能 | `scripts/build-app.sh --install` 指定時のみ `/Applications/NotchMonitor.app` へ安全に配置する。 | L確定済み（実装待ち） |
+| R-2 | **F-2.5** | 初回センサー自動検出・未対応非表示機能 | 初回起動時に全センサーを受動テストし、測定可否を `settings.json` へ保存。未対応センサーは収集スキップ＆画面非表示（手動再検出可）。 | 実装完了 |
+| R-3 | **F-3.2** | ノッチ展開・収納アニメーション機能（3段階遷移） | 待機時（完全非表示［既定］／極細横バー／脈動ミニアイコン／アイコン＋横バーを選択可）→ ノッチホバーで左右展開（スライド＋フェード／フェードのみを選択可、離脱後0.4秒で収納）→ クリックで詳細パネル固定。 | 実装完了 |
+| R-3 | **F-3.3** | 3タブ構成詳細パネル機能 | **Apple Native Glass** 調のすりガラスデザイン＋セグメント型 3 タブ（`概要` / `詳細・センサー` / `設定`）。タブ選択と `F-7.3` の重い収集休止を連動。 | 実装完了 |
+| R-3 | **F-3.4** | 表示項目カスタマイズ機能 | ノッチ左右 4 枠の表示指標入替、および詳細パネル各ブロックの ON/OFF 切替（OFF 時は `F-7.2` 連動で収集も休止）を `settings.json` へ保存。 | 実装完了 |
+| R-3 | **F-3.6** | 画面設定変更時のノッチ再配置機能 | `didChangeScreenParametersNotification` 受信時のみ `NotchLayout` を再計算し、ノッチ左右・詳細パネルの位置ズレを自動補正。 | 実装完了 |
+| R-7 | **F-7.1** | 3段階ポーリング間隔設定機能 | 更新間隔を `3秒（高速）` / `5秒（標準・既定）` / `10秒（省電力）` の 3 段階で切替。アラートは経過時間ベース（最低2回連続かつ10秒以上）へ統一。 | 実装完了 |
+| R-7 | **F-7.2** | モジュール単位 ON/OFF 機能 | `MonitorSettings` 経由で任意モジュールの収集 ON/OFF を制御する。 | 実装完了 |
+| R-7 | **F-7.3** | 詳細パネル閉時の重い収集休止機能 | パネル閉時はコンパクト表示＋アラート用の軽量項目のみ収集し、プロセス上位・物理センサー等の重い収集を休止する。 | 実装完了 |
+| R-7 | **F-7.4** | macOS 低電力モード連動機能 | `NSProcessInfoPowerStateDidChange` を検知し、低電力モード ON 時は自動で `10秒` 間隔へフォールバックする。 | 実装完了 |
+| R-8 | **F-8.2** | ローカル設定管理機能 | `schemaVersion` 付き `MonitorSettings`（`Codable`）を `~/Library/Application Support/NotchMonitor/settings.json` へ原子保存する。 | 実装完了 |
+| R-10 | **F-10.1** | カスタムアプリアイコン生成・埋め込み機能 | 案A（ノッチ＋左右ピル＋スパークライン）の `AppIcon.icns` をローカルスクリプトで生成し `.app` へ埋め込む。 | 実装完了 |
+| R-10 | **F-10.2** | 再オープン時トグル表示機能 | 起動中に Dock / Finder / Spotlight から再度開いた際、二重起動せず詳細パネルを開閉トグルする。 | 実装完了 |
+| R-10 | **F-10.3** | `/Applications` インストール機能 | `scripts/build-app.sh --install` 指定時のみ `/Applications/NotchMonitor.app` へ安全に配置する。 | 実装完了 |
 | R-10 | **F-10.4** | ログイン時自動起動 ON/OFF 機能 | `SMAppService.mainApp` を用い、コンパクト表示の右クリックメニューから自動起動を任意に切替できる。 | L確定済み（完成後導入） |
 
 ### 3.2 将来拡張枠（保留／L 未定）
@@ -730,30 +730,20 @@ flowchart LR
 | **F-8.1** | 外部通信ゼロ設計 | 完了 | 外部依存パッケージゼロ（`dependencies: []`）、ネットワーク送信処理ゼロ |
 
 ### 7.2 実装済みモジュール構成
-* **`NotchMonitorCore`** (`Sources/Core/`): データモデル5種、`SnapshotBuffer`、`AlertEvaluator`、`MonitorRenderer`、`DummySnapshotGenerator`（`Foundation` のみ依存）
-* **`NotchMonitorCollectors`** (`Sources/Collectors/`): 全10種の Read-Only 収集モジュール、`IOHIDEventBridge`、`SystemSnapshotCollector`
-* **`NotchMonitorUI`** (`Sources/UI/`): `NotchCompactRenderer` / `PinnedPanelRenderer`、`NotchCompactView`、`PinnedPanelView`（`SwiftUI` + `NotchMonitorCore` のみ依存）
-* **`NotchMonitor`** (`Sources/App/`): `AppDelegate`、`NotchLayout`、`LocalAlertNotifier`、`main.swift`（`--dummy` 引数でダミーモード切替可）
-* **`CoreTests`** (`Tests/CoreTests/`): `SnapshotBufferTests`、`AlertEvaluatorTests`、`CollectorParsingTests`
-* **パッケージング** (`scripts/build-app.sh`): Release ビルド、`Info.plist`（`LSUIElement = true`）、アドホック署名付きで `dist/NotchMonitor.app` を生成
+* **`NotchMonitorCore`** (`Sources/Core/`): データモデル5種、`SnapshotBuffer`、`AlertEvaluator`（経過時間ベース）、`MonitorSettings` / `SettingsStore` / `CollectionProfile`、`MonitorRenderer`、`DummySnapshotGenerator`（`Foundation` のみ依存）
+* **`NotchMonitorCollectors`** (`Sources/Collectors/`): 全10種の Read-Only 収集モジュール、`IOHIDEventBridge`、`SystemSnapshotCollector`（プロファイル連動収集・初回受動センサープローブ対応）
+* **`NotchMonitorUI`** (`Sources/UI/`): `NotchCompactRenderer` / `PinnedPanelRenderer`、`NotchCompactView`（Apple Native Glass 3段階ホバー展開・待機4モード・左右4枠）、`PinnedPanelView`（Apple Native Glass 3タブ詳細パネル）（`SwiftUI` + `NotchMonitorCore` のみ依存）
+* **`NotchMonitor`** (`Sources/App/`): `AppDelegate`（ホバー監視・0.4s猶予・クリック透過・低電力連動・画面変更再配置・再オープントグル）、`NotchLayout`、`LocalAlertNotifier`、`main.swift`（`--dummy` 引数でダミーモード切替可）
+* **`CoreTests`** (`Tests/CoreTests/`): `SnapshotBufferTests`、`AlertEvaluatorTests`、`CollectorParsingTests`、`SettingsAndProfileTests`
+* **パッケージング** (`scripts/generate-icon.swift`, `scripts/build-app.sh`): 案A アイコン生成（`AppIcon.icns`）、Release ビルド、`Info.plist`（`LSUIElement = true` / `CFBundleIconFile = AppIcon`）、アドホック署名、`--install` による `/Applications/NotchMonitor.app` 配置
 
 ### 7.3 実機検証・テスト結果
 * **検証環境**：`Mac14,2`（M2 MacBook Air 13.6" / macOS 27.3 / Apple Swift 6.4.4）
-* **自動テスト**：`swift test` にて **3スイート / 23テスト全通過**（リングバッファ61件目破棄、9秒不発/10秒発火、300秒クールダウン、GPU 欠損・実測0・異常値、ヒンジ角度、温度フィルタ、Apple Silicon P/E コア計算、フォーマッタ等）
-* **実機取得スパイク**：GPU・温度（35センサー）・環境光・画面輝度・ヒンジ角度・バッテリー・ディスク・ネットワーク・プロセス一覧・自アプリ負荷の実測取得を確認済み
+* **自動テスト**：`swift test` にて **4スイート / 30テスト全通過**（リングバッファ61件目破棄、3s/5s/10s 可変間隔での経過10秒・単発スパイク除外・300秒クールダウン、`SettingsStore` 原子保存と破損フォールバック、`CollectionProfile` 低電力/タブ/モジュール連動、GPU 欠損・実測0・異常値、ヒンジ角度、温度フィルタ、Apple Silicon P/E コア計算、フォーマッタ等）
+* **実機取得スパイク**：GPU・温度（35センサー）・環境光・画面輝度・ヒンジ角度・バッテリー・ディスク・ネットワーク・プロセス一覧・自アプリ負荷の実測取得、および `/Applications/NotchMonitor.app` の実機起動を確認済み
 * **Git / リモート**：`main` ブランチを初期化・コミット済み（https://github.com/goumei6666666/mac-resource-monitor2）
 
-### 7.4 次の実装候補（未実装）
-* **起動・配布体験（§6.1〜6.3 / R・F・L 確定済み）**：`F-10.1` カスタムアプリアイコン（案A・ローカルスクリプト生成）、`F-10.2` 再オープン時トグル表示、`F-10.3` `build-app.sh --install` 対応
-* **非UI基盤・省電力・安定性（§6.4〜6.6 / R・F・L 確定済み）**：
-  * `F-8.2` ローカル設定管理（`MonitorSettings` + `settings.json` 原子保存）
-  * `F-7.1〜7.4` 3段階更新間隔（`3s / 5s(既定) / 10s`）・パネル閉時休止・低電力モード自動10秒化・`AlertEvaluator` 経過時間ベース化
-  * `F-2.5` 初回センサー検出・未対応センサーの収集スキップ＆非表示（手動再検出可）
-  * `F-3.6` 画面設定変更時のノッチ再配置（`didChangeScreenParametersNotification`）
-* **ノッチ・詳細パネル UI（§6.7〜6.10 / R・F・L・デザイン確定済み）**：
-  * `F-3.2` 3段階遷移（Apple Native Glass、待機 4 モード［完全非表示(既定) / 極細横バー / 脈動ミニアイコン / アイコン＋横バー］選択、展開アニメ選択、0.4秒収納猶予、クリック透過制御）
-  * `F-3.3` 3タブ構成詳細パネル（Apple Native Glass ＋ セグメント型 3 タブ：`概要` / `詳細・センサー` / `設定`・タブ連動休止）
-  * `F-3.4` 表示項目カスタマイズ（ノッチ左右 4 枠入替 ＋ 詳細パネル各ブロック ON/OFF・`F-7.2` 収集休止連動）
+### 7.4 残りの未実装候補
 * **完成後対応（§6.1 / R・F・L 確定済み）**：`F-10.4` ログイン時自動起動 ON/OFF（`SMAppService.mainApp`・右クリックメニュー）
 * **将来拡張枠（§3.2 / L 未定・温存）**：
   * `F-5.2〜5.5` RunCat 風アニメーション枠（当面はグラフ系に注力、猫等UIは将来拡張として温存）

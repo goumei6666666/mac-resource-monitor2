@@ -8,7 +8,14 @@ public protocol MonitorRenderer: AnyObject {
 }
 
 /// Read-only source of `SystemSnapshot` values (F-1.1, F-6.1).
-/// Step 1 uses `DummySnapshotGenerator`; later steps provide real OS collectors.
+/// Supports profile-aware collection for dynamic polling and module pausing (F-7.1〜F-7.4).
 public protocol SnapshotProviding {
     mutating func nextSnapshot(at timestamp: Date) -> SystemSnapshot
+    mutating func nextSnapshot(at timestamp: Date, profile: CollectionProfile) -> SystemSnapshot
+}
+
+public extension SnapshotProviding {
+    mutating func nextSnapshot(at timestamp: Date, profile: CollectionProfile) -> SystemSnapshot {
+        nextSnapshot(at: timestamp)
+    }
 }

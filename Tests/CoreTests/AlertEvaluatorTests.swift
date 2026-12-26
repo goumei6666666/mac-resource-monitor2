@@ -46,35 +46,64 @@ struct AlertEvaluatorTests {
         )
     }
 
-    @Test("High CPU does not fire at 9 consecutive seconds and fires on the 10th")
-    func testHighCPUDoesNotFireAtNineConsecutiveSecondsAndFiresAtTen() {
+    @Test("High CPU does not fire before 10s elapsed at 1s cadence and fires at 10s")
+    func testHighCPUDoesNotFireBeforeTenSecondsAndFiresAtTen() {
         var evaluator = AlertEvaluator()
 
-        for second in 0..<9 {
+        for second in 0..<10 {
             let events = evaluator.evaluate(makeSnapshot(secondOffset: TimeInterval(second), cpuTotal: 90.0))
             #expect(events.isEmpty)
         }
 
-        let tenthEvents = evaluator.evaluate(makeSnapshot(secondOffset: 9, cpuTotal: 90.0))
+        let tenthEvents = evaluator.evaluate(makeSnapshot(secondOffset: 10, cpuTotal: 90.0))
         #expect(tenthEvents.count == 1)
         #expect(tenthEvents.first?.kind == .highCPU)
+    }
+
+    @Test("High CPU respects elapsed 10s duration across 3s, 5s, and 10s polling intervals")
+    func testHighCPUWorksAcrossVariablePollingIntervals() {
+        // 3s interval: t=0,3,6,9 (<10s) -> no fire; t=12 (>=10s) -> fire.
+        var eval3s = AlertEvaluator()
+        for t in [0.0, 3.0, 6.0, 9.0] {
+            #expect(eval3s.evaluate(makeSnapshot(secondOffset: t, cpuTotal: 92.0)).isEmpty)
+        }
+        #expect(eval3s.evaluate(makeSnapshot(secondOffset: 12.0, cpuTotal: 92.0)).map(\.kind) == [.highCPU])
+
+        // 5s interval: t=0,5 (<10s) -> no fire; t=10 (>=10s) -> fire.
+        var eval5s = AlertEvaluator()
+        for t in [0.0, 5.0] {
+            #expect(eval5s.evaluate(makeSnapshot(secondOffset: t, cpuTotal: 92.0)).isEmpty)
+        }
+        #expect(eval5s.evaluate(makeSnapshot(secondOffset: 10.0, cpuTotal: 92.0)).map(\.kind) == [.highCPU])
+
+        // 10s interval: single spike at t=0 must NOT fire; consecutive breach at t=10 fires.
+        var eval10s = AlertEvaluator()
+        #expect(eval10s.evaluate(makeSnapshot(secondOffset: 0.0, cpuTotal: 95.0)).isEmpty)
+        #expect(eval10s.evaluate(makeSnapshot(secondOffset: 10.0, cpuTotal: 95.0)).map(\.kind) == [.highCPU])
+    }
+
+    @Test("Single high CPU spike at 10s interval does not false-trigger")
+    func testSingleSpikeAtTenSecondIntervalDoesNotFire() {
+        var evaluator = AlertEvaluator()
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 0, cpuTotal: 96.0)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 10, cpuTotal: 40.0)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 20, cpuTotal: 96.0)).isEmpty)
     }
 
     @Test("High CPU streak resets when reading drops below threshold")
     func testHighCPUStreakResetsWhenReadingDropsBelowThreshold() {
         var evaluator = AlertEvaluator()
 
-        for second in 0..<9 {
-            #expect(evaluator.evaluate(makeSnapshot(secondOffset: TimeInterval(second), cpuTotal: 95.0)).isEmpty)
+        for t in [0.0, 5.0] {
+            #expect(evaluator.evaluate(makeSnapshot(secondOffset: t, cpuTotal: 95.0)).isEmpty)
         }
         // Single normal sample breaks the streak.
-        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 9, cpuTotal: 89.9)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 10.0, cpuTotal: 89.9)).isEmpty)
 
-        // Needs a fresh 10 consecutive seconds after recovery.
-        for second in 10..<19 {
-            #expect(evaluator.evaluate(makeSnapshot(secondOffset: TimeInterval(second), cpuTotal: 95.0)).isEmpty)
-        }
-        let events = evaluator.evaluate(makeSnapshot(secondOffset: 19, cpuTotal: 95.0))
+        // Needs a fresh 10 seconds elapsed after recovery.
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 15.0, cpuTotal: 95.0)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 20.0, cpuTotal: 95.0)).isEmpty)
+        let events = evaluator.evaluate(makeSnapshot(secondOffset: 25.0, cpuTotal: 95.0))
         #expect(events.map(\.kind) == [.highCPU])
     }
 
@@ -82,50 +111,46 @@ struct AlertEvaluatorTests {
     func testHighCPURespectsThreeHundredSecondCooldown() {
         var evaluator = AlertEvaluator()
 
-        // Fire at t = 9s.
-        for second in 0..<9 {
-            #expect(evaluator.evaluate(makeSnapshot(secondOffset: TimeInterval(second), cpuTotal: 92.0)).isEmpty)
-        }
-        let initialFire = evaluator.evaluate(makeSnapshot(secondOffset: 9, cpuTotal: 92.0))
+        // Fire at t = 10s (5s cadence: t = 0, 5, 10).
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 0, cpuTotal: 92.0)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 5, cpuTotal: 92.0)).isEmpty)
+        let initialFire = evaluator.evaluate(makeSnapshot(secondOffset: 10, cpuTotal: 92.0))
         #expect(initialFire.map(\.kind) == [.highCPU])
 
-        // Continuous high CPU during cooldown (t = 10...308 -> 299s after fire) must not re-fire.
-        for second in 10...308 {
+        // Continuous high CPU during cooldown (t = 15...305 -> < 300s after fire) must not re-fire.
+        for second in stride(from: 15, through: 305, by: 5) {
             let events = evaluator.evaluate(makeSnapshot(secondOffset: TimeInterval(second), cpuTotal: 92.0))
             #expect(events.isEmpty)
         }
 
-        // At t = 309s (exactly 300s since last fire), alert is allowed to fire again.
-        let refire = evaluator.evaluate(makeSnapshot(secondOffset: 309, cpuTotal: 92.0))
+        // At t = 310s (exactly 300s since last fire), alert is allowed to fire again.
+        let refire = evaluator.evaluate(makeSnapshot(secondOffset: 310, cpuTotal: 92.0))
         #expect(refire.map(\.kind) == [.highCPU])
     }
 
-    @Test("High temperature does not fire at 9 seconds and fires at 10 consecutive seconds")
-    func testHighTemperatureDoesNotFireAtNineSecondsAndFiresAtTen() {
+    @Test("High temperature does not fire before 10s elapsed and fires at 10s")
+    func testHighTemperatureDoesNotFireBeforeTenSecondsAndFiresAtTen() {
         var evaluator = AlertEvaluator()
 
-        for second in 0..<9 {
-            let events = evaluator.evaluate(makeSnapshot(secondOffset: TimeInterval(second), temperatureMax: 95.0))
-            #expect(events.isEmpty)
-        }
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 0, temperatureMax: 95.0)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 5, temperatureMax: 95.5)).isEmpty)
 
-        let tenthEvents = evaluator.evaluate(makeSnapshot(secondOffset: 9, temperatureMax: 96.5))
-        #expect(tenthEvents.map(\.kind) == [.highTemperature])
+        let firedEvents = evaluator.evaluate(makeSnapshot(secondOffset: 10, temperatureMax: 96.5))
+        #expect(firedEvents.map(\.kind) == [.highTemperature])
     }
 
     @Test("Missing and invalid temperature readings do not fire and reset streak")
     func testMissingAndInvalidTemperatureReadingsDoNotFireAndResetStreak() {
         var evaluator = AlertEvaluator()
 
-        for second in 0..<9 {
-            #expect(evaluator.evaluate(makeSnapshot(secondOffset: TimeInterval(second), temperatureMax: 98.0)).isEmpty)
-        }
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 0, temperatureMax: 98.0)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 5, temperatureMax: 98.0)).isEmpty)
         // Missing temperature resets streak.
-        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 9, temperatureMax: nil)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 10, temperatureMax: nil)).isEmpty)
         // NaN temperature does not fire and keeps streak at 0.
-        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 10, temperatureMax: .nan)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 15, temperatureMax: .nan)).isEmpty)
         // Measured zero is not high temperature.
-        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 11, temperatureMax: 0.0)).isEmpty)
+        #expect(evaluator.evaluate(makeSnapshot(secondOffset: 20, temperatureMax: 0.0)).isEmpty)
     }
 
     @Test("High memory fires immediately at 90% ratio or Critical pressure with 300s cooldown")

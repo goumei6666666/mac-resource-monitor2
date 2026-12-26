@@ -16,8 +16,9 @@ Package.swift
 Sources/
   Core/                              # NotchMonitorCore (Foundationのみ)
     Models/                          # SystemSnapshot, ResourceMetrics, ProcessEntry, SensorMetrics, SelfMetrics
+    Settings/                        # MonitorSettings, SettingsStore, CollectionProfile (F-7.1〜7.4, F-8.2)
     Buffer/SnapshotBuffer.swift      # 直近60件のリングバッファ (F-4.1)
-    Alert/AlertEvaluator.swift       # しきい値・10秒連続・300秒クールダウン判定 (F-1.5)
+    Alert/AlertEvaluator.swift       # しきい値・経過10秒連続・300秒クールダウン判定 (F-1.5)
     Rendering/MonitorRenderer.swift  # UI分離インターフェース (F-5.1)
     Dummy/DummySnapshotGenerator.swift
   Collectors/                        # NotchMonitorCollectors (完全 Read-Only)
@@ -47,8 +48,10 @@ Tests/
     SnapshotBufferTests.swift
     AlertEvaluatorTests.swift
     CollectorParsingTests.swift
+    SettingsAndProfileTests.swift
 scripts/
-  build-app.sh                       # Release ビルド・Info.plist生成・アドホック署名 (.app)
+  generate-icon.swift                # カスタムアイコン (AppIcon.iconset) 生成 (F-10.1)
+  build-app.sh                       # Release ビルド・アイコン埋込・署名・--install 対応 (F-10.1 / F-10.3)
 ```
 
 ## ビルド・テスト・起動
@@ -70,7 +73,8 @@ macOS 通知センター（`UserNotifications`）を有効にするには、`.ap
 
 ```sh
 ./scripts/build-app.sh
-open dist/NotchMonitor.app
+./scripts/build-app.sh --install
+open /Applications/NotchMonitor.app
 ```
 
 開発中の簡易起動（CLI 実行・通知は無効化）やダミーデータモードでの確認も可能です。
@@ -79,7 +83,7 @@ swift run NotchMonitor
 swift run NotchMonitor -- --dummy
 ```
 
-- 起動するとノッチの左右にコンパクト表示（左: `CPU % | °C`、右: `MEM % | バッテリー %`）が表示されます。
-- 左右いずれかのエリアをクリックすると、ノッチ直下のピン留め詳細パネルが開閉します。
-- コンパクト表示の右クリックメニューから「テスト通知を送信」でローカル通知（F-1.5）の動作確認ができます。
-- 詳細パネル左上の「固定解除」でパネルを閉じ、右上の電源アイコンまたはコンパクト表示の右クリックメニューからアプリを終了できます。
+- 起動直後は待機状態（既定は完全非表示・クリック透過）になり、**ノッチ周辺へカーソルを乗せる**と左右にコンパクト表示が展開されます（離脱後 0.4 秒で収納）。
+- 展開中の左右エリアをクリック、または Dock / Finder / Spotlight からアプリを再オープンすると、Apple Native Glass の 3 タブ詳細パネル（`概要` / `詳細・センサー` / `設定`）が開閉します。
+- `設定` タブから更新間隔（`3秒 / 5秒 / 10秒`）、待機表示 4 種（完全非表示 / 極細横バー / 脈動ミニアイコン / アイコン＋横バー）、展開アニメ、左右 4 枠の項目、ブロック ON/OFF、センサー再検出を変更でき、`~/Library/Application Support/NotchMonitor/settings.json` へ自動保存されます。
+- コンパクト表示の右クリックメニューから「設定を開く」「テスト通知を送信」「終了」を実行できます。
