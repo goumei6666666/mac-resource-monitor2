@@ -6,10 +6,10 @@
 
 The Swift Package Manager manifest (`Package.swift`) enforces architectural boundaries across four product targets:
 
-- `Sources/Core/` (`NotchMonitorCore`): `Foundation`-only domain models (`Models/`), the 60-entry ring buffer (`Buffer/SnapshotBuffer.swift`), threshold/cooldown alert evaluation (`Alert/AlertEvaluator.swift`), UI-isolation protocols (`Rendering/MonitorRenderer.swift`), and deterministic dummy data (`Dummy/DummySnapshotGenerator.swift`).
+- `Sources/Core/` (`NotchMonitorCore`): `Foundation`-only domain models (`Models/`), persisted settings & collection profiles (`Settings/`), the 60-entry ring buffer (`Buffer/SnapshotBuffer.swift`), elapsed-time threshold/cooldown alert evaluation (`Alert/AlertEvaluator.swift`), UI-isolation protocols (`Rendering/MonitorRenderer.swift`), and deterministic dummy data (`Dummy/DummySnapshotGenerator.swift`).
 - `Sources/Collectors/` (`NotchMonitorCollectors`): Read-only OS and hardware sampling modules (`CPUMetricsCollector`, `MemoryMetricsCollector`, `GPUMetricsCollector`, `DiskMetricsCollector`, `NetworkMetricsCollector`, `BatteryMetricsCollector`, `TemperatureMetricsCollector`, `SensorMetricsCollector`, `ProcessMetricsCollector`, `SelfMetricsCollector`, `IOHIDEventBridge`, and `SystemSnapshotCollector`). Links `IOKit` and `CoreGraphics`.
 - `Sources/UI/` (`NotchMonitorUI`): SwiftUI views and presentation stores (`MonitorRenderers.swift`, `NotchCompactView.swift`, `PinnedPanelView.swift`). Depends only on `NotchMonitorCore` so OS APIs cannot leak into the UI layer (F-5.1).
-- `Sources/App/` (`NotchMonitor` executable): AppKit lifecycle, non-activating `NSPanel` management (`AppDelegate.swift`), notch geometry (`NotchLayout.swift`), local notifications (`LocalAlertNotifier.swift`), and entry point (`main.swift`).
+- `Sources/App/` (`NotchMonitor` executable): AppKit lifecycle, non-activating `NSPanel` management (`AppDelegate.swift`), notch geometry (`NotchLayout.swift`), local notifications (`LocalAlertNotifier.swift`), launch-at-login (`LaunchAtLoginController.swift`), and entry point (`main.swift`).
 
 Keep tests in `Tests/CoreTests/` and packaging scripts in `scripts/` (such as `scripts/build-app.sh`, which outputs to `dist/NotchMonitor.app`).
 
@@ -47,8 +47,10 @@ Use four-space indentation, `UpperCamelCase` for types, and `lowerCamelCase` for
 Automated tests use Swift Testing (`import Testing`) in `Tests/CoreTests/`:
 
 - `SnapshotBufferTests.swift` (60-entry ring buffer behavior and wrap-around)
-- `AlertEvaluatorTests.swift` (10-second sustained breaches, 300-second per-kind cooldown, invalid/missing values)
+- `AlertEvaluatorTests.swift` (elapsed 10-second sustained breaches across 1s/3s/5s/10s cadences, 300-second per-kind cooldown, invalid/missing values)
 - `CollectorParsingTests.swift` (pure parsing/formatting helpers for GPU, lid angle, temperature, CPU P/E core ordering, memory pressure, and formatters)
+- `SettingsAndProfileTests.swift` (`MonitorSettings` atomic JSON persistence, fallback on corrupt/partial JSON, `CollectionProfile` Low Power / tab / module resolution)
+- `LaunchAtLoginTests.swift` (`LaunchAtLoginPolicy` enabled/disabled/requiresApproval/error/unavailable outcome evaluation)
 
 Use fixed inputs to test normal readings, measured zero, missing data, and invalid values (`NaN`, out-of-range, negative). Name tests after expected behavior, such as `testMissingGPUReadingDoesNotDisplayZero`.
 

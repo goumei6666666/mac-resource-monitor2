@@ -12,6 +12,7 @@ public struct PinnedPanelView: View {
     private let onSelectTab: (DetailPanelTab) -> Void
     private let onUpdateSettings: (MonitorSettings) -> Void
     private let onRedetectSensors: () -> Void
+    private let onOpenLoginItemsSettings: (() -> Void)?
     private let onQuit: () -> Void
 
     public init(
@@ -20,6 +21,7 @@ public struct PinnedPanelView: View {
         onSelectTab: @escaping (DetailPanelTab) -> Void = { _ in },
         onUpdateSettings: @escaping (MonitorSettings) -> Void = { _ in },
         onRedetectSensors: @escaping () -> Void = {},
+        onOpenLoginItemsSettings: (() -> Void)? = nil,
         onQuit: @escaping () -> Void
     ) {
         self.renderer = renderer
@@ -27,6 +29,7 @@ public struct PinnedPanelView: View {
         self.onSelectTab = onSelectTab
         self.onUpdateSettings = onUpdateSettings
         self.onRedetectSensors = onRedetectSensors
+        self.onOpenLoginItemsSettings = onOpenLoginItemsSettings
         self.onQuit = onQuit
     }
 
@@ -36,6 +39,10 @@ public struct PinnedPanelView: View {
 
             if let alert = renderer.latestAlert {
                 alertBanner(alert)
+            }
+
+            if let notice = renderer.statusNotice {
+                statusNoticeBanner(notice)
             }
 
             segmentedTabBar
@@ -171,6 +178,50 @@ public struct PinnedPanelView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(Color.orange.opacity(0.45), lineWidth: 0.75)
+                )
+        )
+    }
+
+    private func statusNoticeBanner(_ notice: StatusNotice) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "info.circle.fill")
+                .font(.system(size: 10.5))
+                .foregroundStyle(.cyan)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(notice.title)
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text(notice.message)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.84))
+                if notice.showsLoginItemsShortcut, let onOpenLoginItemsSettings {
+                    Button("システム設定のログイン項目を開く") {
+                        onOpenLoginItemsSettings()
+                    }
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.cyan)
+                    .buttonStyle(.plain)
+                    .padding(.top, 1)
+                }
+            }
+            Spacer(minLength: 4)
+            Button {
+                renderer.clearNotice()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.65))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.cyan.opacity(0.14))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.cyan.opacity(0.42), lineWidth: 0.75)
                 )
         )
     }

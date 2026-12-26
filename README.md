@@ -16,7 +16,7 @@ Package.swift
 Sources/
   Core/                              # NotchMonitorCore (Foundationのみ)
     Models/                          # SystemSnapshot, ResourceMetrics, ProcessEntry, SensorMetrics, SelfMetrics
-    Settings/                        # MonitorSettings, SettingsStore, CollectionProfile (F-7.1〜7.4, F-8.2)
+    Settings/                        # MonitorSettings, SettingsStore, CollectionProfile, LaunchAtLoginState (F-7.1〜7.4, F-8.2, F-10.4)
     Buffer/SnapshotBuffer.swift      # 直近60件のリングバッファ (F-4.1)
     Alert/AlertEvaluator.swift       # しきい値・経過10秒連続・300秒クールダウン判定 (F-1.5)
     Rendering/MonitorRenderer.swift  # UI分離インターフェース (F-5.1)
@@ -41,6 +41,7 @@ Sources/
   App/                               # NotchMonitor (AppKit NSPanel + AppDelegate)
     NotchLayout.swift
     LocalAlertNotifier.swift
+    LaunchAtLoginController.swift    # SMAppService.mainApp ログイン時自動起動 (F-10.4)
     AppDelegate.swift
     main.swift
 Tests/
@@ -49,6 +50,7 @@ Tests/
     AlertEvaluatorTests.swift
     CollectorParsingTests.swift
     SettingsAndProfileTests.swift
+    LaunchAtLoginTests.swift
 scripts/
   generate-icon.swift                # カスタムアイコン (AppIcon.iconset) 生成 (F-10.1)
   build-app.sh                       # Release ビルド・アイコン埋込・署名・--install 対応 (F-10.1 / F-10.3)
@@ -86,4 +88,4 @@ swift run NotchMonitor -- --dummy
 - 起動直後は待機状態（既定は完全非表示・クリック透過）になり、**ノッチ周辺へカーソルを乗せる**と左右にコンパクト表示が展開されます（離脱後 0.4 秒で収納）。
 - 展開中の左右エリアをクリック、または Dock / Finder / Spotlight からアプリを再オープンすると、Apple Native Glass の 3 タブ詳細パネル（`概要` / `詳細・センサー` / `設定`）が開閉します。
 - `設定` タブから更新間隔（`3秒 / 5秒 / 10秒`）、待機表示 4 種（完全非表示 / 極細横バー / 脈動ミニアイコン / アイコン＋横バー）、展開アニメ、左右 4 枠の項目、ブロック ON/OFF、センサー再検出を変更でき、`~/Library/Application Support/NotchMonitor/settings.json` へ自動保存されます。
-- コンパクト表示の右クリックメニューから「設定を開く」「テスト通知を送信」「終了」を実行できます。
+- コンパクト表示の右クリックメニューから「設定を開く」「ログイン時に自動起動（`.app` 起動時のみ）」「テスト通知を送信」「終了」を実行できます。

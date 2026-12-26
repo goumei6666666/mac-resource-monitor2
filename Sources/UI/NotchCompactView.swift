@@ -10,6 +10,7 @@ public struct NotchCompactView: View {
     private let wingWidth: CGFloat
     private let onTogglePin: () -> Void
     private let onOpenSettings: (() -> Void)?
+    private let onToggleLaunchAtLogin: (() -> Void)?
     private let onTestNotification: (() -> Void)?
     private let onQuit: () -> Void
 
@@ -19,6 +20,7 @@ public struct NotchCompactView: View {
         wingWidth: CGFloat,
         onTogglePin: @escaping () -> Void,
         onOpenSettings: (() -> Void)? = nil,
+        onToggleLaunchAtLogin: (() -> Void)? = nil,
         onTestNotification: (() -> Void)? = nil,
         onQuit: @escaping () -> Void
     ) {
@@ -27,6 +29,7 @@ public struct NotchCompactView: View {
         self.wingWidth = wingWidth
         self.onTogglePin = onTogglePin
         self.onOpenSettings = onOpenSettings
+        self.onToggleLaunchAtLogin = onToggleLaunchAtLogin
         self.onTestNotification = onTestNotification
         self.onQuit = onQuit
     }
@@ -182,6 +185,15 @@ public struct NotchCompactView: View {
                 Button("設定を開く") {
                     onOpenSettings()
                 }
+            }
+            if renderer.isLaunchAtLoginAvailable, let onToggleLaunchAtLogin {
+                Toggle(
+                    "ログイン時に自動起動",
+                    isOn: Binding(
+                        get: { renderer.isLaunchAtLoginEnabled },
+                        set: { _ in onToggleLaunchAtLogin() }
+                    )
+                )
             }
             if let onTestNotification {
                 Button("テスト通知を送信") {

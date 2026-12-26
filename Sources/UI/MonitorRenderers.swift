@@ -7,6 +7,8 @@ public final class NotchCompactRenderer: ObservableObject, MonitorRenderer {
     @Published public private(set) var latestSnapshot: SystemSnapshot?
     @Published public var displayPhase: NotchDisplayPhase = .idle
     @Published public var settings: MonitorSettings = .default
+    @Published public var isLaunchAtLoginEnabled: Bool = false
+    @Published public var isLaunchAtLoginAvailable: Bool = false
 
     public var isPinned: Bool {
         displayPhase == .pinnedOpen
@@ -29,6 +31,7 @@ public final class PinnedPanelRenderer: ObservableObject, MonitorRenderer {
     @Published public private(set) var latestSnapshot: SystemSnapshot?
     @Published public private(set) var history: [SystemSnapshot] = []
     @Published public private(set) var latestAlert: AlertEvent?
+    @Published public private(set) var statusNotice: StatusNotice?
     @Published public var activeTab: DetailPanelTab = .overview
     @Published public var settings: MonitorSettings = .default
     @Published public var effectivePollingInterval: PollingInterval = .standard
@@ -47,6 +50,14 @@ public final class PinnedPanelRenderer: ObservableObject, MonitorRenderer {
 
     public func clearAlert() {
         latestAlert = nil
+    }
+
+    public func showNotice(_ notice: StatusNotice?) {
+        statusNotice = notice
+    }
+
+    public func clearNotice() {
+        statusNotice = nil
     }
 }
 

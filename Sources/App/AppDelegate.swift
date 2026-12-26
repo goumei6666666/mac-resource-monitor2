@@ -163,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private let settingsStore = SettingsStore()
+    private let launchAtLoginController = LaunchAtLoginController()
     private var settings: MonitorSettings
     private var currentLayout = NotchLayout.current()
 
@@ -194,6 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         currentLayout = NotchLayout.current()
         syncSettingsToRenderers()
+        syncLaunchAtLoginState()
         setupCompactPanel()
         setupPinnedPanel()
         installObservers()
@@ -252,6 +254,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onOpenSettings: { [weak self] in
                 self?.openSettingsTab()
             },
+            onToggleLaunchAtLogin: { [weak self] in
+                self?.toggleLaunchAtLogin()
+            },
             onTestNotification: { [weak self] in
                 self?.sendTestAlert()
             },
@@ -275,6 +280,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             onRedetectSensors: { [weak self] in
                 self?.runSensorAvailabilityProbe()
+            },
+            onOpenLoginItemsSettings: { [weak self] in
+                self?.launchAtLoginController.openSystemSettingsLoginItems()
             },
             onQuit: { [weak self] in
                 self?.quitApplication()
@@ -397,6 +405,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         displayPhase = nextPhase
         compactRenderer.displayPhase = nextPhase
         compactPanel?.ignoresMouseEvents = (nextPhase == .idle)
+        if nextPhase != .idle {
+            syncLaunchAtLoginState()
+        }
     }
 
     private func handlePowerStateChanged() {
@@ -501,6 +512,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func syncSettingsToRenderers() {
         compactRenderer.settings = settings
         pinnedRenderer.settings = settings
+    }
+
+    private func syncLaunchAtLoginState() {
+        let available = launchAtLoginController.isAvailable
+        compactRenderer.isLaunchAtLoginAvailable = available
+        compactRenderer.isLaunchAtLoginEnabled = available && (launchAtLoginController.currentStatus() == .enabled)
+    }
+
+    private func toggleLaunchAtLogin() {
+        let outcome = launchAtLoginController.toggle()
+        compactRenderer.isLaunchAtLoginAvailable = launchAtLoginController.isAvailable
+        compactRenderer.isLaunchAtLoginEnabled = outcome.isEnabled
+        pinnedRenderer.showNotice(outcome.notice)
+
+        if let notice = outcome.notice {
+            alertNotifier?.deliverNotice(notice)
+            setPinnedPanelVisible(true)
+            repositionPinnedPanel(force: true)
+        } else if displayPhase == .pinnedOpen {
+            repositionPinnedPanel(force: true)
+        }
     }
 
     private func resolvedProfile() -> CollectionProfile {

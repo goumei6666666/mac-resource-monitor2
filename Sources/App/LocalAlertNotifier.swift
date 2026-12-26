@@ -40,6 +40,24 @@ final class LocalAlertNotifier: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    func deliverNotice(_ notice: StatusNotice) {
+        guard isAvailable else {
+            return
+        }
+
+        let content = UNMutableNotificationContent()
+        content.title = notice.title
+        content.body = notice.message
+        content.sound = .default
+
+        let request = UNNotificationRequest(
+            identifier: "notch-monitor-notice-\(Int(Date().timeIntervalSince1970))",
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
+    }
+
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,

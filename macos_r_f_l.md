@@ -80,7 +80,7 @@
 | R-10 | **F-10.1** | カスタムアプリアイコン生成・埋め込み機能 | 案A（ノッチ＋左右ピル＋スパークライン）の `AppIcon.icns` をローカルスクリプトで生成し `.app` へ埋め込む。 | 実装完了 |
 | R-10 | **F-10.2** | 再オープン時トグル表示機能 | 起動中に Dock / Finder / Spotlight から再度開いた際、二重起動せず詳細パネルを開閉トグルする。 | 実装完了 |
 | R-10 | **F-10.3** | `/Applications` インストール機能 | `scripts/build-app.sh --install` 指定時のみ `/Applications/NotchMonitor.app` へ安全に配置する。 | 実装完了 |
-| R-10 | **F-10.4** | ログイン時自動起動 ON/OFF 機能 | `SMAppService.mainApp` を用い、コンパクト表示の右クリックメニューから自動起動を任意に切替できる。 | L確定済み（完成後導入） |
+| R-10 | **F-10.4** | ログイン時自動起動 ON/OFF 機能 | `SMAppService.mainApp` を用い、コンパクト表示の右クリックメニューから自動起動を任意に切替できる。 | 実装完了 |
 
 ### 3.2 将来拡張枠（保留／L 未定）
 
@@ -730,20 +730,19 @@ flowchart LR
 | **F-8.1** | 外部通信ゼロ設計 | 完了 | 外部依存パッケージゼロ（`dependencies: []`）、ネットワーク送信処理ゼロ |
 
 ### 7.2 実装済みモジュール構成
-* **`NotchMonitorCore`** (`Sources/Core/`): データモデル5種、`SnapshotBuffer`、`AlertEvaluator`（経過時間ベース）、`MonitorSettings` / `SettingsStore` / `CollectionProfile`、`MonitorRenderer`、`DummySnapshotGenerator`（`Foundation` のみ依存）
+* **`NotchMonitorCore`** (`Sources/Core/`): データモデル5種、`SnapshotBuffer`、`AlertEvaluator`（経過時間ベース）、`MonitorSettings` / `SettingsStore` / `CollectionProfile`、`LaunchAtLoginState` / `LaunchAtLoginPolicy`、`MonitorRenderer`、`DummySnapshotGenerator`（`Foundation` のみ依存）
 * **`NotchMonitorCollectors`** (`Sources/Collectors/`): 全10種の Read-Only 収集モジュール、`IOHIDEventBridge`、`SystemSnapshotCollector`（プロファイル連動収集・初回受動センサープローブ対応）
-* **`NotchMonitorUI`** (`Sources/UI/`): `NotchCompactRenderer` / `PinnedPanelRenderer`、`NotchCompactView`（Apple Native Glass 3段階ホバー展開・待機4モード・左右4枠）、`PinnedPanelView`（Apple Native Glass 3タブ詳細パネル）（`SwiftUI` + `NotchMonitorCore` のみ依存）
-* **`NotchMonitor`** (`Sources/App/`): `AppDelegate`（ホバー監視・0.4s猶予・クリック透過・低電力連動・画面変更再配置・再オープントグル）、`NotchLayout`、`LocalAlertNotifier`、`main.swift`（`--dummy` 引数でダミーモード切替可）
-* **`CoreTests`** (`Tests/CoreTests/`): `SnapshotBufferTests`、`AlertEvaluatorTests`、`CollectorParsingTests`、`SettingsAndProfileTests`
+* **`NotchMonitorUI`** (`Sources/UI/`): `NotchCompactRenderer` / `PinnedPanelRenderer`、`NotchCompactView`（Apple Native Glass 3段階ホバー展開・待機4モード・左右4枠・右クリック自動起動トグル）、`PinnedPanelView`（Apple Native Glass 3タブ詳細パネル・ステータス案内バナー）（`SwiftUI` + `NotchMonitorCore` のみ依存）
+* **`NotchMonitor`** (`Sources/App/`): `AppDelegate`（ホバー監視・0.4s猶予・クリック透過・低電力連動・画面変更再配置・再オープントグル）、`LaunchAtLoginController`（`SMAppService.mainApp`）、`NotchLayout`、`LocalAlertNotifier`、`main.swift`（`--dummy` 引数でダミーモード切替可）
+* **`CoreTests`** (`Tests/CoreTests/`): `SnapshotBufferTests`、`AlertEvaluatorTests`、`CollectorParsingTests`、`SettingsAndProfileTests`、`LaunchAtLoginTests`
 * **パッケージング** (`scripts/generate-icon.swift`, `scripts/build-app.sh`): 案A アイコン生成（`AppIcon.icns`）、Release ビルド、`Info.plist`（`LSUIElement = true` / `CFBundleIconFile = AppIcon`）、アドホック署名、`--install` による `/Applications/NotchMonitor.app` 配置
 
 ### 7.3 実機検証・テスト結果
 * **検証環境**：`Mac14,2`（M2 MacBook Air 13.6" / macOS 27.3 / Apple Swift 6.4.4）
-* **自動テスト**：`swift test` にて **4スイート / 30テスト全通過**（リングバッファ61件目破棄、3s/5s/10s 可変間隔での経過10秒・単発スパイク除外・300秒クールダウン、`SettingsStore` 原子保存と破損フォールバック、`CollectionProfile` 低電力/タブ/モジュール連動、GPU 欠損・実測0・異常値、ヒンジ角度、温度フィルタ、Apple Silicon P/E コア計算、フォーマッタ等）
+* **自動テスト**：`swift test` にて **5スイート / 36テスト全通過**（リングバッファ61件目破棄、3s/5s/10s 可変間隔での経過10秒・単発スパイク除外・300秒クールダウン、`SettingsStore` 原子保存と破損フォールバック、`CollectionProfile` 低電力/タブ/モジュール連動、`LaunchAtLoginPolicy` 登録/解除/要承認/エラー/非バンドル判定、GPU 欠損・実測0・異常値、ヒンジ角度、温度フィルタ、Apple Silicon P/E コア計算、フォーマッタ等）
 * **実機取得スパイク**：GPU・温度（35センサー）・環境光・画面輝度・ヒンジ角度・バッテリー・ディスク・ネットワーク・プロセス一覧・自アプリ負荷の実測取得、および `/Applications/NotchMonitor.app` の実機起動を確認済み
 * **Git / リモート**：`main` ブランチを初期化・コミット済み（https://github.com/goumei6666666/mac-resource-monitor2）
 
 ### 7.4 残りの未実装候補
-* **完成後対応（§6.1 / R・F・L 確定済み）**：`F-10.4` ログイン時自動起動 ON/OFF（`SMAppService.mainApp`・右クリックメニュー）
 * **将来拡張枠（§3.2 / L 未定・温存）**：
   * `F-5.2〜5.5` RunCat 風アニメーション枠（当面はグラフ系に注力、猫等UIは将来拡張として温存）
