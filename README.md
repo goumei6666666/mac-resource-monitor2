@@ -1,7 +1,7 @@
 # NotchMonitor (M2 MacBook Air Dedicated Hardware Monitor)
 
-M2 MacBook Air（Apple Silicon / ノッチ搭載機）単体前提の軽量・Read-Only・ローカル完結型ノッチ常駐モニターアプリです。  
-仕様の詳細は [`macos_r_f_l.md`](macos_r_f_l.md) を参照してください。
+M2 MacBook Air（Apple Silicon / ノッチ搭載機・macOS 14+ / Swift 6.0）単体前提の軽量・Read-Only・ローカル完結型ノッチ常駐モニターアプリです。  
+仕様の詳細は [`macos_r_f_l.md`](macos_r_f_l.md)、開発ガイドラインは [`AGENTS.md`](AGENTS.md) を参照してください。
 
 ## 設計原則
 - **完全 Read-Only（F-6.1）**: OS・ハードウェアへの書き込みや制御処理を持ちません。加速度・ジャイロも設定書き換えを伴う有効化処理は行わず、受動的に取得可能な値のみ表示します（未配信時は `N/A`）。
@@ -27,6 +27,7 @@ Sources/
     DiskMetricsCollector.swift       # IOKit IOBlockStorageDriver
     NetworkMetricsCollector.swift    # getifaddrs (ローカルカウンタ読み取りのみ)
     BatteryMetricsCollector.swift    # IOPowerSources
+    IOHIDEventBridge.swift           # Read-Only IOHIDEventSystemClient 動的ブリッジ
     TemperatureMetricsCollector.swift# IOHIDEventSystemClient (0xFF00 / 0x0005)
     SensorMetricsCollector.swift     # 環境光 / 画面輝度 / ヒンジ角度 / 受動Accel・Gyro
     ProcessMetricsCollector.swift    # libproc (CPU上位5件・メモリ上位5件)
@@ -46,6 +47,8 @@ Tests/
     SnapshotBufferTests.swift
     AlertEvaluatorTests.swift
     CollectorParsingTests.swift
+scripts/
+  build-app.sh                       # Release ビルド・Info.plist生成・アドホック署名 (.app)
 ```
 
 ## ビルド・テスト・起動

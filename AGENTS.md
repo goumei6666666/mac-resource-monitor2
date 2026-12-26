@@ -2,38 +2,58 @@
 
 ## Project Structure
 
-This macOS menu bar monitor is in the specification stage. The only Swift code currently lives in `tools/`. Read `SPEC.md` for current requirements and `SENSOR_CHECK.md` for hardware findings. Treat `SPEC_PROCESS.md` as design history.
+`NotchMonitor` is an offline, read-only macOS hardware monitor targeting the M2 MacBook Air (Apple Silicon, notch display, macOS 14+, Swift 6.0). Read `macos_r_f_l.md` for the authoritative specification, MVP status, and deferred extension backlog, and `README.md` for build and launch instructions.
 
-Keep the first release’s app code in two files:
+The Swift Package Manager manifest (`Package.swift`) enforces architectural boundaries across four product targets:
 
-- `App.swift` handles launch, quit, the menu bar, the detail panel, and display preferences.
-- `ResourceMonitor.swift` owns CPU, memory, and GPU sampling, update timing, state, and shared data types. Keep measurements independent of presentation.
+- `Sources/Core/` (`NotchMonitorCore`): `Foundation`-only domain models (`Models/`), the 60-entry ring buffer (`Buffer/SnapshotBuffer.swift`), threshold/cooldown alert evaluation (`Alert/AlertEvaluator.swift`), UI-isolation protocols (`Rendering/MonitorRenderer.swift`), and deterministic dummy data (`Dummy/DummySnapshotGenerator.swift`).
+- `Sources/Collectors/` (`NotchMonitorCollectors`): Read-only OS and hardware sampling modules (`CPUMetricsCollector`, `MemoryMetricsCollector`, `GPUMetricsCollector`, `DiskMetricsCollector`, `NetworkMetricsCollector`, `BatteryMetricsCollector`, `TemperatureMetricsCollector`, `SensorMetricsCollector`, `ProcessMetricsCollector`, `SelfMetricsCollector`, `IOHIDEventBridge`, and `SystemSnapshotCollector`). Links `IOKit` and `CoreGraphics`.
+- `Sources/UI/` (`NotchMonitorUI`): SwiftUI views and presentation stores (`MonitorRenderers.swift`, `NotchCompactView.swift`, `PinnedPanelView.swift`). Depends only on `NotchMonitorCore` so OS APIs cannot leak into the UI layer (F-5.1).
+- `Sources/App/` (`NotchMonitor` executable): AppKit lifecycle, non-activating `NSPanel` management (`AppDelegate.swift`), notch geometry (`NotchLayout.swift`), local notifications (`LocalAlertNotifier.swift`), and entry point (`main.swift`).
 
-Keep tests, build configuration, and probes separate. Document app build and launch steps in `README.md` when implemented.
+Keep tests in `Tests/CoreTests/` and packaging scripts in `scripts/` (such as `scripts/build-app.sh`, which outputs to `dist/NotchMonitor.app`).
+
+## Architecture Constraints
+
+- **Strictly Read-Only (F-6.1)**: Never add OS or hardware write/control APIs (no fan control, no HID activation writes for accelerometer/gyroscope). Use passive reads only and surface unavailable readings as `nil` (`N/A` / `--` in UI).
+- **Zero External Dependencies & Zero Network Transmission (F-8.1)**: Keep `dependencies: []` in `Package.swift`. Do not add telemetry, crash reporting, remote calls, or commands requiring `sudo`.
+- **UI Separation (F-5.1)**: Keep `NotchMonitorUI` independent of `NotchMonitorCollectors` and system sampling APIs.
+- **Single-Display Scope (R-9 Out of Scope)**: Design for the built-in M2 MacBook Air display unless requirements in `macos_r_f_l.md` change.
 
 ## Local Development
 
-There is no app build target or automated test runner yet. On macOS, run these commands from the repository root to compile and run the five-second, read-only HID probe:
+Run commands from the repository root on macOS:
 
 ```sh
-xcrun swiftc tools/sensor-probe.swift -o /tmp/mac-resource-monitor-sensor-probe
-/tmp/mac-resource-monitor-sensor-probe
+swift test
+swift build
+swift run NotchMonitor
+swift run NotchMonitor -- --dummy
 ```
 
-Review `SENSOR_CHECK.md` before using `tools/sensor-activation-probe.swift`. It changes accelerometer and gyroscope reporting settings. Full restoration of the original state remains unverified.
+To build and launch the `.app` bundle (required for `UserNotifications` local alerts):
 
-Keep the app and probes offline. Avoid external dependencies, telemetry, and commands requiring `sudo`.
+```sh
+./scripts/build-app.sh
+open dist/NotchMonitor.app
+```
 
 ## Swift Style
 
-Follow the probes’ four-space indentation. Use UpperCamelCase for types, lowerCamelCase for functions and properties, and lowercase hyphenated filenames for standalone probes. No formatter or linter is configured.
+Use four-space indentation, `UpperCamelCase` for types, and `lowerCamelCase` for functions and properties. Follow Swift 6 strict concurrency (`Sendable`, `@MainActor` for AppKit/SwiftUI state). Distinguish missing or invalid readings (`nil`) from measured zero (`0.0`). No formatter or linter is configured.
 
 ## Testing
 
-No test framework or coverage threshold is configured. Use fixed inputs to test normal readings, measured zero, missing data, and invalid values. Name tests after the expected behavior, such as `testMissingGPUReadingDoesNotDisplayZero`.
+Automated tests use Swift Testing (`import Testing`) in `Tests/CoreTests/`:
 
-On a Mac, compare readings with Activity Monitor, check that values refresh roughly once per second, and verify that Quit stops monitoring.
+- `SnapshotBufferTests.swift` (60-entry ring buffer behavior and wrap-around)
+- `AlertEvaluatorTests.swift` (10-second sustained breaches, 300-second per-kind cooldown, invalid/missing values)
+- `CollectorParsingTests.swift` (pure parsing/formatting helpers for GPU, lid angle, temperature, CPU P/E core ordering, memory pressure, and formatters)
+
+Use fixed inputs to test normal readings, measured zero, missing data, and invalid values (`NaN`, out-of-range, negative). Name tests after expected behavior, such as `testMissingGPUReadingDoesNotDisplayZero`.
+
+On a Mac, verify manually by comparing readings against Activity Monitor, confirming roughly 1-second refresh cadence, checking notch alignment and pin/unpin toggling, testing local notifications via the bundled `.app`, and verifying that Quit stops monitoring.
 
 ## Commits and Pull Requests
 
-This checkout has no Git history to establish a commit convention. Use short imperative subjects such as `Handle missing GPU readings`. In pull requests, describe the change, link relevant issues, and list checks performed and remaining uncertainties. Include screenshots for menu bar changes and the Mac model and macOS version for hardware findings.
+Use short imperative commit subjects such as `Handle missing GPU readings`. In pull requests, describe the change, link relevant issues, and list checks performed and remaining uncertainties. Include screenshots for notch or panel UI changes and the Mac model and macOS version for hardware findings.
