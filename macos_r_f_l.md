@@ -68,6 +68,9 @@
 | 対応R | 機能ID | 機能名 | 概要 | ステータス |
 | :--- | :--- | :--- | :--- | :--- |
 | R-2 | **F-2.5** | 初回センサー自動検出・未対応非表示機能 | 初回起動時に全センサーを受動テストし、測定可否を `settings.json` へ保存。未対応センサーは収集スキップ＆画面非表示（手動再検出可）。 | L確定済み（実装待ち） |
+| R-3 | **F-3.2** | ノッチ展開・収納アニメーション機能（3段階遷移） | 待機時（完全非表示［既定］／極細横バー／脈動ミニアイコン／アイコン＋横バーを選択可）→ ノッチホバーで左右展開（スライド＋フェード／フェードのみを選択可、離脱後0.4秒で収納）→ クリックで詳細パネル固定。 | L確定済み（実装待ち） |
+| R-3 | **F-3.3** | 3タブ構成詳細パネル機能 | **Apple Native Glass** 調のすりガラスデザイン＋セグメント型 3 タブ（`概要` / `詳細・センサー` / `設定`）。タブ選択と `F-7.3` の重い収集休止を連動。 | L確定済み（実装待ち） |
+| R-3 | **F-3.4** | 表示項目カスタマイズ機能 | ノッチ左右 4 枠の表示指標入替、および詳細パネル各ブロックの ON/OFF 切替（OFF 時は `F-7.2` 連動で収集も休止）を `settings.json` へ保存。 | L確定済み（実装待ち） |
 | R-3 | **F-3.6** | 画面設定変更時のノッチ再配置機能 | `didChangeScreenParametersNotification` 受信時のみ `NotchLayout` を再計算し、ノッチ左右・詳細パネルの位置ズレを自動補正。 | L確定済み（実装待ち） |
 | R-7 | **F-7.1** | 3段階ポーリング間隔設定機能 | 更新間隔を `3秒（高速）` / `5秒（標準・既定）` / `10秒（省電力）` の 3 段階で切替。アラートは経過時間ベース（最低2回連続かつ10秒以上）へ統一。 | L確定済み（実装待ち） |
 | R-7 | **F-7.2** | モジュール単位 ON/OFF 機能 | `MonitorSettings` 経由で任意モジュールの収集 ON/OFF を制御する。 | L確定済み（実装待ち） |
@@ -79,13 +82,10 @@
 | R-10 | **F-10.3** | `/Applications` インストール機能 | `scripts/build-app.sh --install` 指定時のみ `/Applications/NotchMonitor.app` へ安全に配置する。 | L確定済み（実装待ち） |
 | R-10 | **F-10.4** | ログイン時自動起動 ON/OFF 機能 | `SMAppService.mainApp` を用い、コンパクト表示の右クリックメニューから自動起動を任意に切替できる。 | L確定済み（完成後導入） |
 
-### 3.2 後回し・保留（UI 設計・将来拡張／L 未定）
+### 3.2 将来拡張枠（保留／L 未定）
 
 | 対応R | 機能ID | 機能名 | ステータス |
 | :--- | :--- | :--- | :--- |
-| R-3 | **F-3.2** | ノッチ展開・収納アニメーション機能（ホバー3段階遷移含む） | UI設計待ち（L未定） |
-| R-3 | **F-3.3** | タブ切り替えダッシュボード機能 | UI設計待ち（L未定） |
-| R-3 | **F-3.4** | 表示項目・レイアウトカスタマイズ機能 | UI設計待ち（L未定） |
 | R-5 | **F-5.2** | アニメーションスロット予約機能 | 将来拡張枠として温存（当面はグラフ系に注力・猫等UIは諦めず `F-5.1` 維持） |
 | R-5 | **F-5.3** | 負荷連動パラメータ変換機能 | 将来拡張枠として温存 |
 | R-5 | **F-5.4** | 物理センサー連動フック機能 | 将来拡張枠として温存 |
@@ -194,6 +194,8 @@
 | 8 | ログイン時自動起動切替シーケンス（§6.3） | R-5, R-10 | F-5.1, F-10.4 | `sequenceDiagram` | [`08_launch_at_login_sequence.md`](08_launch_at_login_sequence.md) |
 | 9 | 動的ポーリング・収集プロファイル判定フロー（§6.5） | R-7, R-8 | F-7.1〜7.4, F-8.2 | `flowchart TD` | [`09_polling_profile_flow.md`](09_polling_profile_flow.md) |
 | 10 | 初回センサー検出・設定永続化シーケンス（§6.6） | R-2, R-6, R-8 | F-2.5, F-6.1, F-8.2 | `sequenceDiagram` | [`10_sensor_probe_settings_sequence.md`](10_sensor_probe_settings_sequence.md) |
+| 11 | ノッチ3段階ホバー展開の状態遷移図（§6.8） | R-3, R-8, R-10 | F-3.1, F-3.2, F-3.5, F-8.2, F-10.2 | `stateDiagram-v2` | [`11_notch_hover_state_transition.md`](11_notch_hover_state_transition.md) |
+| 12 | 詳細パネル3タブ構成・表示カスタマイズ連動図（§6.10） | R-3, R-7, R-8 | F-3.3, F-3.4, F-7.2, F-7.3, F-8.2 | `flowchart LR` | [`12_detail_tabs_customization_flow.md`](12_detail_tabs_customization_flow.md) |
 
 ### 4.5 モジュール構成・依存境界図（静的構成）
 * **対応 R / F**：`R-1〜R-8, R-10` / `F-5.1`（UI分離）, `F-6.1`（Read-Only）, `F-8.1`（外部通信ゼロ）, `F-10.4`（ログイン項目管理）
@@ -545,8 +547,8 @@ sequenceDiagram
   * `fast`：**3 秒**（高速）
   * `standard`：**5 秒**（標準・デフォルト）
   * `eco`：**10 秒**（省電力）
-* **パネル閉時の重い収集休止（`F-7.3`）**：
-  * 詳細パネルが閉じている間は、コンパクト表示とアラート判定に必要な軽量項目（CPU・メモリ・温度・バッテリー・自アプリ負荷）のみ収集し、重い項目（プロセス上位 `libproc`・物理/環境センサー・詳細I/O等）はスキップする。
+* **パネル閉時・タブ連動の重い収集休止（`F-7.3`）**：
+  * 詳細パネルが閉じている間、または `概要` / `設定` タブ表示中は、プロセス上位（`libproc`）・物理/環境センサーの重い収集を休止し、`詳細・センサー` タブを表示している間のみこれらを収集する（パネル閉時はコンパクト表示＋アラート判定用の最小項目のみ収集）。
 * **macOS 低電力モード連動（`F-7.4`）**：
   * `NotificationCenter` で `NSProcessInfoPowerStateDidChange` を購読し、`ProcessInfo.processInfo.isLowPowerModeEnabled == true` の間は実効更新間隔を自動で **10 秒** へフォールバックする（解除時はユーザー設定値へ自動復帰）。
 * **既存ロジックとの整合**：
@@ -555,7 +557,7 @@ sequenceDiagram
 
 #### ② ローカル設定管理（`F-8.2`）
 * **データ構造**：`NotchMonitorCore` に `MonitorSettings: Codable, Sendable, Equatable` を定義する。
-  * 主な項目：`schemaVersion`（マイグレーション用）、`pollingInterval`（`3s / 5s / 10s`、既定 `5s`）、`enabledModules`（`F-7.2` モジュール単位 ON/OFF）、`sensorAvailability`（`F-2.5` 初回診断結果）。
+  * 主な項目：`schemaVersion`（マイグレーション用）、`pollingInterval`（`3s / 5s / 10s`、既定 `5s`）、`enabledModules`（`F-7.2 / F-3.4` ブロック表示＆収集 ON/OFF）、`compactLeftMetrics` / `compactRightMetrics`（`F-3.4` ノッチ左右各 2 枠の表示指標）、`sensorAvailability`（`F-2.5` 初回診断結果）、`idleAppearance`（`F-3.2` 待機見た目：`hidden`［既定］ / `minimalBar` / `minimalIcon` / `minimalHybrid`）、`expandAnimation`（`F-3.2` 展開アニメ：`slideAndFade`［既定］ / `fadeOnly`）。
 * **保存方式**：`~/Library/Application Support/NotchMonitor/settings.json` へ原子的（`.atomic`）に JSON 書き込みする。破損・未作成時は安全にデフォルト値へフォールバックする。
 
 #### ③ 初回センサー自動検出・未対応センサーの非表示＆収集スキップ（`F-2.5`）
@@ -584,10 +586,12 @@ flowchart TD
     Interval10 -->|"実効間隔"| PanelState{"詳細パネル表示中? (F-7.3)"}
     IntervalUser -->|"実効間隔"| PanelState
 
-    PanelState -->|"いいえ (パネル閉)"| LightProfile["軽量収集プロファイル (CPU/Mem/Temp/Batt/Self のみ)"]
-    PanelState -->|"はい (パネル開)"| FullProfile["フル収集プロファイル (全有効モジュール + 測定可能センサーのみ)"]
+    PanelState -->|"いいえ (パネル閉)"| LightProfile["軽量収集プロファイル (CPU/Mem/Temp/Batt/Self + 左右設定項目)"]
+    PanelState -->|"はい (概要 / 設定タブ)"| OverviewProfile["概要収集プロファイル (有効なリソース指標 + 履歴グラフ用)"]
+    PanelState -->|"はい (詳細・センサー タブ)"| FullProfile["フル収集プロファイル (全有効モジュール + 上位プロセス + 測定可能センサー)"]
 
     LightProfile -->|"収集指示 (interval + 対象一覧)"| Worker["SnapshotWorker タイマー更新・収集実行"]
+    OverviewProfile -->|"収集指示 (interval + 対象一覧)"| Worker
     FullProfile -->|"収集指示 (interval + 対象一覧)"| Worker
 ```
 
@@ -619,6 +623,87 @@ sequenceDiagram
 
     Delegate->>Collector: 収集対象設定 (測定可能センサーのみ有効化)
     Delegate->>UI: 表示対象センサー設定 (測定不可センサーを非表示指定)
+```
+
+### 6.7 ノッチ展開・収納アニメーション（3段階遷移）の確定 L 仕様（`F-3.2`）
+* **ビジュアル基盤**：**Apple Native Glass**（macOS 標準のダークすりガラス質感＋繊細な白境界線＋丸みのあるカプセル形状＋システムカラーアクセント）。
+* **3つの表示状態**：
+  1. **待機状態（`idle`）**：
+     * 見た目モードは `MonitorSettings.idleAppearance`（`settings.json`）で 4 パターンから選択可能：
+       * **`hidden`（完全非表示・デフォルト）** — 左右ウイングを完全透過にし、メニューバーをすっきり保つ。
+       * **`minimalBar`（極細横バー）** — ノッチ左右に CPU / MEM 割合を示す極細横ゲージを表示（負荷に応じてシアン／ブルー → オレンジ → 赤）。
+       * **`minimalIcon`（脈動ミニアイコン）** — ノッチ左右に極小アイコンを表示し、負荷が高いほど脈打つテンポと色を変化させる（将来の RunCat 枠 `F-5.2` とも親和性の高い表現）。
+       * **`minimalHybrid`（アイコン＋極細横バー）** — ミニアイコンと極細横ゲージをスリムなカプセルに並べて表示。
+     * いずれの待機モードでも `compactPanel.ignoresMouseEvents = true` として完全クリック透過にし、背後のメニューバー操作を妨げない。
+  2. **ホバー展開状態（`hoverExpanded`）**：
+     * ノッチ周辺の検知領域へマウスカーソルが入った瞬間、左右に `[CPU % | 温度]`・`[MEM % | バッテリー %]` を表示し、`compactPanel.ignoresMouseEvents = false` にしてクリック／右クリックを受け付ける。
+     * 展開・収納アニメーションは `MonitorSettings.expandAnimation`（`settings.json`）で選択可能：
+       * **`slideAndFade`（デフォルト）**：ノッチ内側から左右へスライドしながらフェード（約 `0.20s`）。
+       * **`fadeOnly`**：その場でシンプルにフェードイン／アウト（約 `0.15s`）。
+     * カーソルが検知領域（ノッチ＋左右ウイング）から外れた場合、**約 `0.40s` の猶予タイマー** を開始し、猶予内に戻ればキャンセル、経過すれば `idle` へ収納して再びクリック透過に戻す。
+  3. **詳細パネル固定状態（`pinnedOpen`）**：
+     * 展開中の左右エリアクリック（または `F-10.2` アプリアイコン再クリック）で詳細パネルを開閉トグル。
+     * 固定中は `0.40s` 収納タイマーを無効化し、カーソルを外しても左右数値・詳細パネルともに維持する。固定解除時はカーソル位置に応じて `hoverExpanded` または `idle` へ戻る。
+* **OS 検知方式（権限不要・UI 分離 `F-5.1` 維持）**：
+  * `AppDelegate`（App 層）で `NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved)` および `addLocalMonitorForEvents(matching: .mouseMoved)` を用いて `NSEvent.mouseLocation` を監視（アクセシビリティ権限不要・Read-Only）。
+  * `NotchMonitorUI`（`NotchCompactRenderer`）へは状態値（`displayPhase`・`idleAppearance`・`expandAnimation`）のみを渡し、AppKit / `NSEvent` への依存を持ち込まない。
+
+### 6.8 ノッチ3段階ホバー展開の状態遷移図（`F-3.2`）
+* **対応 R / F**：`R-3, R-8, R-10` / `F-3.1, F-3.2, F-3.5, F-8.2, F-10.2`
+* **テーマ**：待機（透過／極小サイン）→ ホバー展開 → クリック固定の 3 段階遷移と 0.4 秒収納猶予・クリック透過制御
+* **図法の選定理由**：マウス侵入・離脱猶予・クリック固定・固定解除という複合イベントに対する状態遷移とクリック透過の切替条件を明確にするため、`stateDiagram-v2` を選定。
+* **個別ファイル**：[`11_notch_hover_state_transition.md`](11_notch_hover_state_transition.md)
+
+```mermaid
+stateDiagram-v2
+    state "待機状態 (idle: 完全非表示 or 極小バー/アイコン / クリック透過)" as Idle
+    state "ホバー展開 (hoverExpanded: 左右数値表示 / クリック有効)" as Hover
+    state "収納猶予中 (0.4秒タイマー待機 / クリック有効)" as Grace
+    state "詳細パネル固定 (pinnedOpen: 左右数値 + 詳細パネル固定)" as Pinned
+
+    [*] --> Idle : アプリ起動 (MonitorSettings 反映)
+    Idle --> Hover : ノッチ周辺領域へマウス侵入 (選択アニメで展開)
+    Idle --> Pinned : アプリアイコン再クリック (F-10.2)
+    Hover --> Grace : ノッチ・ウイング領域からマウス離脱 (0.4秒タイマー開始)
+    Grace --> Hover : 0.4秒以内に領域へマウス復帰 (タイマーキャンセル)
+    Grace --> Idle : 0.4秒経過 (収納アニメ後にクリック透過へ復帰)
+    Hover --> Pinned : 左右エリアクリック / 右クリックメニュー / アプリアイコン再クリック
+    Grace --> Pinned : 左右エリアクリック / アプリアイコン再クリック
+    Pinned --> Hover : 固定解除 / 再クリック (カーソルが領域内)
+    Pinned --> Idle : 固定解除 / 再クリック (カーソルが領域外)
+    Hover --> [*] : 右クリックメニューで終了を選択
+    Pinned --> [*] : 電源ボタン / 右クリックメニューで終了を選択
+```
+
+### 6.9 詳細パネル3タブ構成・ビジュアルデザイン・表示カスタマイズ仕様（`F-3.3` / `F-3.4`）
+* **ビジュアルデザイン（確定：Apple Native Glass）**：
+  * **パネル質感**：macOS 標準のダークすりガラス背景（`NSVisualEffectView` / `.ultraThinMaterial` 系）＋繊細な白 1pt 枠線＋角丸 `18pt` のフローティングカード。
+  * **タブバー**：Apple 標準の **セグメンテッド・ピル型**（半透明トラック上に選択中タブを明るい角丸ピルで強調）。
+  * **カード＆カラー**：内部ブロックは淡い半透明サブカード（角丸 `12pt`）、アクセントは macOS システムカラー（CPU＝シアン、MEM＝ブルー、GPU＝ミント、警告＝オレンジ、危険＝レッド）＋等幅数字（`monospacedDigit()`）。
+* **3タブ構成（`F-3.3`）**：
+  * **`概要` タブ**：有効化された内部リソース（CPU / P・E コア / 温度 / GPU / MEM / Disk / Net / Batt / Uptime）および 60 サンプル推移グラフ（3分 / 5分 / 10分）。
+  * **`詳細・センサー` タブ**：上位 5 プロセス（CPU / MEM）および初回診断（`F-2.5`）で測定可能と判定された物理・環境センサー（環境光・画面輝度・ヒンジ角度グラフィック等）。
+  * **`設定` タブ**：更新間隔（`3秒 / 5秒 / 10秒`）、待機モード（`完全非表示` / `極細横バー` / `ミニアイコン動き` / `アイコン＋横バー`）、展開アニメ（`スライド＋フェード` / `フェードのみ`）、ノッチ左右表示項目の選択、詳細パネル各ブロックの ON/OFF、センサー再検出ボタン。
+* **表示項目カスタマイズ（`F-3.4`）**：
+  * **ノッチ左右 4 枠（左 2 枠・右 2 枠）**：`CompactMetricKind`（`cpuPercent` / `temperature` / `memoryPercent` / `batteryPercent` / `gpuPercent` / `netThroughput` / `diskThroughput`）から任意に割り当て可能（既定：左 `CPU%・温度`、右 `MEM%・バッテリー%`）。
+  * **詳細パネル各ブロックの ON/OFF**：`MonitorSettings.enabledModules`（GPU / Disk / Net / 履歴グラフ / プロセス / センサー等）で切り替え可能。OFF にした項目は UI から非表示になり、同時に `F-7.2` 連動で該当コレクタの収集も休止する（ただししきい値アラート `F-1.5` の判定対象である CPU・メモリ・温度・バッテリーは安全のため収集維持）。
+  * 変更はすべて即座に `settings.json`（`F-8.2`）へ原子保存され、UI 分離（`F-5.1`）を維持したままレンダラーおよび収集プロファイルへ反映される。
+
+### 6.10 詳細パネル3タブ構成・表示カスタマイズ連動図（`F-3.3` / `F-3.4`）
+* **対応 R / F**：`R-3, R-7, R-8` / `F-3.3, F-3.4, F-7.2, F-7.3, F-8.2`
+* **テーマ**：`設定` タブでの表示項目変更とアクティブタブ切替が、`settings.json`・収集プロファイル・UI 描画へ波及する流れ
+* **図法の選定理由**：UI 操作（設定変更・タブ選択）が設定保存・収集対象最適化・描画更新へどう連動するかを俯瞰するため、`flowchart LR` を選定。
+* **個別ファイル**：[`12_detail_tabs_customization_flow.md`](12_detail_tabs_customization_flow.md)
+
+```mermaid
+flowchart LR
+    SettingsTab["設定タブ操作 (F-3.3 / F-3.4)"] -->|"左右4枠選択・ブロックON/OFF変更"| SettingsStore["SettingsStore (settings.json 原子保存: F-8.2)"]
+    SettingsStore -->|"更新済み MonitorSettings"| AppCtrl["AppDelegate (設定・タブ状態統括)"]
+    TabSwitch["タブ切替操作 (概要 / 詳細・センサー / 設定)"] -->|"選択中タブID"| AppCtrl
+
+    AppCtrl -->|"有効モジュール + 選択タブに応じた収集プロファイル (F-7.2 / F-7.3)"| Worker["SnapshotWorker / Collectors (不要収集を休止)"]
+    AppCtrl -->|"左右4枠割り当て + 待機/アニメ設定"| CompactUI["NotchCompactRenderer (ノッチ左右表示)"]
+    AppCtrl -->|"選択中タブ + 表示ブロック設定 + 測定可能センサー"| PinnedUI["PinnedPanelRenderer (3タブ詳細パネル)"]
 ```
 
 ---
@@ -665,8 +750,10 @@ sequenceDiagram
   * `F-7.1〜7.4` 3段階更新間隔（`3s / 5s(既定) / 10s`）・パネル閉時休止・低電力モード自動10秒化・`AlertEvaluator` 経過時間ベース化
   * `F-2.5` 初回センサー検出・未対応センサーの収集スキップ＆非表示（手動再検出可）
   * `F-3.6` 画面設定変更時のノッチ再配置（`didChangeScreenParametersNotification`）
+* **ノッチ・詳細パネル UI（§6.7〜6.10 / R・F・L・デザイン確定済み）**：
+  * `F-3.2` 3段階遷移（Apple Native Glass、待機 4 モード［完全非表示(既定) / 極細横バー / 脈動ミニアイコン / アイコン＋横バー］選択、展開アニメ選択、0.4秒収納猶予、クリック透過制御）
+  * `F-3.3` 3タブ構成詳細パネル（Apple Native Glass ＋ セグメント型 3 タブ：`概要` / `詳細・センサー` / `設定`・タブ連動休止）
+  * `F-3.4` 表示項目カスタマイズ（ノッチ左右 4 枠入替 ＋ 詳細パネル各ブロック ON/OFF・`F-7.2` 収集休止連動）
 * **完成後対応（§6.1 / R・F・L 確定済み）**：`F-10.4` ログイン時自動起動 ON/OFF（`SMAppService.mainApp`・右クリックメニュー）
-* **UI 拡張・将来枠（§3.2 / L 未定・保留）**：
-  * `F-3.2` ノッチ展開・収納アニメーション（ホバー3段階遷移含む）
-  * `F-3.3 / F-3.4` タブ切替ダッシュボード・表示項目カスタマイズ
+* **将来拡張枠（§3.2 / L 未定・温存）**：
   * `F-5.2〜5.5` RunCat 風アニメーション枠（当面はグラフ系に注力、猫等UIは将来拡張として温存）
